@@ -1,0 +1,42 @@
+plugins { id 'fabric-loom' version '1.7.4' }
+version = '0.2.0'
+group = 'dev.vexo'
+base { archivesName = 'vexo-ingame' }
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.17+1.21.1'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+def generated = layout.buildDirectory.dir('generated/vexo-resources')
+tasks.register('generateCapes') {
+    outputs.dir(generated)
+    doLast {
+        def dir = new File(generated.get().asFile, 'assets/vexo/textures/capes')
+        dir.mkdirs()
+        ['ember', 'midnight', 'solar'].eachWithIndex { name, idx ->
+            def image = new java.awt.image.BufferedImage(64, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = image.createGraphics()
+            int[] baseColors = [0x410a20, 0x151524, 0x743422]
+            int[] accents = [0xff7c1d, 0xa191ff, 0xffd069]
+            g.color = new java.awt.Color(baseColors[idx])
+            g.fillRect(0,0,22,17)
+            g.color = new java.awt.Color(accents[idx])
+            [1,12].each { x ->
+                g.fillRect(x,1,1,16); g.fillRect(x+9,1,1,16)
+                for(int y=4;y<11;y++) {
+                    int d = (int)((y-4)/2)
+                    g.fillRect(x+1+d,y,2,1); g.fillRect(x+7-d,y,2,1)
+                }
+                g.fillRect(x+4,11,2,3)
+            }
+            g.dispose()
+            javax.imageio.ImageIO.write(image,'png',new File(dir,name+'.png'))
+        }
+    }
+}
+sourceSets.main.resources.srcDir(generated)
+tasks.named('processResources') { dependsOn 'generateCapes' }

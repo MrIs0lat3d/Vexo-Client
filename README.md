@@ -14,11 +14,14 @@ Lunar, LabyMod, Badlion and Feather each have their own approach. Vexo takes a d
 - Minecraft launch integration, server bookmarks, screenshots, settings and Windows installer pipeline.
 - Loader targets: Vanilla, Fabric, Forge, NeoForge and Quilt (integration tests pending).
 
+### Vexo Studio — 0.2.0
+Fabric 1.21.1 source module: Right Shift opens a custom HUD editor with six widgets, draggable positions, accent colors, compact mode and three local capes. The Windows build bundles the module and installs Fabric API for compatible instances. Build verification pending. See [client/README.md](client/README.md).
+
 ### Planned
-In-game HUD editor, custom cosmetics/capes/emotes/badges, minimap, fair-play PvP HUD, automatic Java runtime selection, tested Sodium presets and optional Vulkan alternatives, CurseForge, clip recording and editing, and authenticated cosmetic service. No performance claims until benchmarks exist.
+Cross-version HUD support, multiplayer cosmetics/accessories/emotes/badges, minimap, fair-play PvP HUD, automatic Java runtime selection, tested Sodium presets and optional Vulkan alternatives, CurseForge, clip recording and editing, and authenticated cosmetic service. No performance claims until benchmarks exist.
 
 ### Development
-Install Node.js 22 and appropriate Java. Run `npm install`, `npm run check`, `npm test`, `npm start`. Windows installer: `node scripts/icon.cjs` then `npm run dist`. CI builds on pushes and publishes prereleases on version tags if successful. See [Actions](https://github.com/MrIs0lat3d/Vexo-Client/actions) and [Releases](https://github.com/MrIs0lat3d/Vexo-Client/releases).
+Install Node.js 22 and appropriate Java. Run `npm install`, `npm run check`, `npm test`, `npm start`. Windows installer: `node scripts/icon.cjs` then `npm run dist`. CI builds on pushes to main and publishes the installer and in-game JAR to Releases after successful checks. See [Actions](https://github.com/MrIs0lat3d/Vexo-Client/actions) and [Releases](https://github.com/MrIs0lat3d/Vexo-Client/releases).
 
 ### Account setup
 Register a public Microsoft desktop application with personal account support and loopback redirect `http://localhost` and obtain Minecraft API access. Set its approved ID in Settings or config/project.json. Never reuse another launcher's application identity. Minecraft Java ownership required. Tokens are encrypted using the OS credential facility, if available; otherwise sessions are memory-only. No password is collected.

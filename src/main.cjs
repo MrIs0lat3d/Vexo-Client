@@ -25,6 +25,10 @@ async function launch(id){const i=get(id);writable(i);running.add(id);let starte
  if(version!==i.version)await installer.installDependencies(await core.Version.parse(location,version),{});
  if(session.expires<Date.now()+60000)throw Error('Session expired during install. Try again.');
  const options=path.join(location,'options.txt');let lines=[];try{lines=(await fs.readFile(options,'utf8')).split(/\r?\n/);}catch(e){if(e.code!=='ENOENT')throw e;}const values={renderDistance:state.render,simulationDistance:state.simulation};lines=lines.filter(x=>x&&!Object.keys(values).some(k=>x.startsWith(k+':')));for(const [k,v] of Object.entries(values))lines.push(k+':'+v);await fs.writeFile(options,lines.join('\n')+'\n');
+ if(i.loader==='fabric'&&i.version==='1.21.1'){
+ const bundled=path.join(__dirname,'../assets/client/vexo-ingame-1.21.1.jar');
+ try{await fs.access(bundled);await catalog.install(i,'mod','P7dR8mSH',location);const d=path.join(location,'mods');await fs.mkdir(d,{recursive:true});await fs.copyFile(bundled,path.join(d,'vexo-ingame-1.21.1.jar'));}catch(e){if(e.code!=='ENOENT')throw e;send('status','Vexo in-game JAR missing from this development build');}
+ }
  send('status','Launching '+i.name+'…');const start=Date.now();const p=await core.launch({gamePath:location,resourcePath:location,javaPath:state.java,version,gameProfile:{id:session.profile.id,name:session.profile.name},accessToken:session.accessToken,maxMemory:state.ram,minMemory:512,launcherName:'Vexo Client'});started=true;p.stdout?.resume();p.stderr?.resume();p.once('error',()=>{running.delete(id);send('status','Minecraft failed to start.');});p.once('exit',async code=>{running.delete(id);i.seconds+=Math.round((Date.now()-start)/1000);await save().catch(()=>{});send('changed',snapshot());send('status','Minecraft exited ('+code+')');});return 'Minecraft process started';
  }finally{if(!started)running.delete(id);}
 }
