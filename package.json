@@ -9,11 +9,12 @@
     "start": "electron .",
     "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs",
     "test": "node --test",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "check:deps": "node scripts/check-deps.cjs"
   },
   "dependencies": {
-    "@xmcl/core": "^2.0.0",
-    "@xmcl/installer": "5.0.1"
+    "@xmcl/core": "2.13.0",
+    "@xmcl/installer": "5.4.0"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -31,7 +32,14 @@
       "LICENSE"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "assets/icon.png",
       "artifactName": "Vexo-Client-Setup-${version}.${ext}"
     },
@@ -39,7 +47,14 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "license": "LICENSE"
+      "license": "LICENSE",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vexo Client",
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
     }
+  },
+  "overrides": {
+    "@xmcl/unzip": "2.1.2"
   }
 }

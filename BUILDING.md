@@ -12,3 +12,6 @@ The script compiles the Fabric module, copies its remapped JAR into the launcher
 If it fails, copy the first actual error from the terminal (do not share tokens or account data). Build is not verified until the script completes. For dev testing, run npm start after build, or run gradle -p client runClient to test the Fabric module in a development environment (not a substitute for an owned account on multiplayer). The launcher needs its own approved Microsoft public client ID for account sign-in. Java 21 is required for Minecraft 1.21.1. The installer is unsigned.
 
 Publish manually: on GitHub Releases select Draft a new release, create a v0.3.0 tag targeting the source commit, mark as prerelease until tested, attach the setup EXE and optionally the remapped JAR, and publish. Automatic cloud builds are now manual-only; leave them disabled if GitHub requires payment.
+
+## Rebuild just the Windows installer
+If the Fabric JAR was already compiled and copied into assets/client, run `build-installer.cmd`. This skips Gradle. XMCL versions are pinned to avoid unresolved workspace dependencies. The installer uses NSIS, creates Start Menu and desktop shortcuts, and includes an uninstaller. User data is preserved on uninstall.
