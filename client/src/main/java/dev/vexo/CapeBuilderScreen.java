@@ -37,8 +37,9 @@ public final class CapeBuilderScreen extends Screen {
         button("Back",x+bw*4,y,bw,this::close);
         hex=new TextFieldWidget(textRenderer,x,y+24,Math.min(85,bw*2-4),20,Text.literal("Hex color"));hex.setMaxLength(7);hex.setText("#FF7C1D");addDrawableChild(hex);
         button("Color",x+bw*2,y+24,bw,()->{try{String t=hex.getText().replace("#","");if(t.length()!=6)throw new IllegalArgumentException();color=0xff000000|Integer.parseInt(t,16);message="Color selected";}catch(Exception e){message="Enter a 6-digit hex color";}});
-        button("Folder",x+bw*3,y+24,bw*2,()->{try{Files.createDirectories(CapeTextures.DIR);Util.getOperatingSystem().open(CapeTextures.DIR.toFile());}catch(Exception e){message="Could not open folder";}});
+        button("Folder",x+bw*3,y+24,bw*2,()->{try{Files.createDirectories(CapeTextures.DIR);Util.getOperatingSystem().open(CapeTextures.DIR);}catch(Exception e){message="Could not open folder";}});
     }
+    @Override public void renderBackground(DrawContext c,int mx,int my,float delta){}
     @Override public void render(DrawContext c,int mx,int my,float delta){
         c.fill(0,0,width,height,0xFF151218);
         c.drawCenteredTextWithShadow(textRenderer,"VEXO / CAPE STUDIO",width/2,8,0xFFFF7C1D);

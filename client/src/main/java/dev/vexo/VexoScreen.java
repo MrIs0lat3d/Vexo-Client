@@ -26,6 +26,7 @@ public final class VexoScreen extends Screen {
         button("Cape builder / Import",cx,212,220,()->{VexoClient.config.save();client.setScreen(new CapeBuilderScreen(this));});
         button("Save & close",cx,236,220,this::close);
     }
+    @Override public void renderBackground(DrawContext ctx,int mx,int my,float delta){}
     @Override public void render(DrawContext ctx,int mx,int my,float delta){
         if(layout){ctx.fill(0,0,width,height,0xB0100C14);VexoClient.drawHud(ctx,true);ctx.drawCenteredTextWithShadow(textRenderer,"Drag widgets to reposition",width/2,10,0xFFFFFFFF);}
         else{ctx.fill(0,0,width,height,0xC0110C14);int cx=width/2;ctx.fill(cx-124,20,cx+124,263,0xFA221820);ctx.fill(cx-124,20,cx+124,22,VexoClient.config.accent);ctx.drawCenteredTextWithShadow(textRenderer,"V E X O   S T U D I O",cx,31,VexoClient.config.accent);ctx.drawCenteredTextWithShadow(textRenderer,"Your Game. Evolved.",cx,46,0xFFE7DDE6);}
