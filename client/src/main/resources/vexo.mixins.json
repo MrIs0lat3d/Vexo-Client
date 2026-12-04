@@ -3,7 +3,9 @@
   "package": "dev.vexo.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "LocalCapeMixin"
+    "LocalCapeMixin",
+    "SplashMixin",
+    "TitleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

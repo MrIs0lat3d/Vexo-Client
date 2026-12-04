@@ -28,7 +28,7 @@ public final class VexoClient implements ClientModInitializer {
         });
         HudRenderCallback.EVENT.register((ctx,tick)->{
             MinecraftClient c=MinecraftClient.getInstance();
-            if(c.player!=null&&!c.options.hudHidden&&!(c.currentScreen instanceof VexoScreen))drawHud(ctx,false);
+            if(c.player!=null&&!c.options.hudHidden&&!(c.currentScreen instanceof VexoScreen)&&!(c.currentScreen instanceof CapeBuilderScreen))drawHud(ctx,false);
         });
         ScreenEvents.AFTER_INIT.register((c,screen,w,h)->{
             if(screen instanceof TitleScreen)Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Vexo Studio"),b->c.setScreen(new VexoScreen(screen))).dimensions(8,8,105,20).build());
@@ -46,7 +46,7 @@ public final class VexoClient implements ClientModInitializer {
             default->"VEXO CLIENT";
         };
     }
-    static int width(String id,boolean preview){return Math.max(70,MinecraftClient.getInstance().textRenderer.getWidth(value(id,preview))+16);}
+    static int width(String id,boolean preview){return Math.max(id.equals("Keystrokes")?76:70,MinecraftClient.getInstance().textRenderer.getWidth(value(id,preview))+16);}
     static int height(){return config.compact?16:21;}
     static int clamp(int x,int max){return Math.max(0,Math.min(x,Math.max(0,max)));}
     public static void drawHud(DrawContext ctx,boolean preview){

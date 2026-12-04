@@ -25,7 +25,7 @@ public final class VexoConfig {
         if(c==null)c=new VexoConfig();
         if(c.widgets==null)c.widgets=new LinkedHashMap<>();
         for(int i=0;i<IDS.length;i++)if(c.widgets.get(IDS[i])==null)c.widgets.put(IDS[i],new Widget(8,8+24*i));
-        if(!Set.of("none","ember","midnight","solar").contains(c.cape==null?"":c.cape))c.cape="none";
+        if(!Set.of("none","ember","midnight","solar","custom").contains(c.cape==null?"":c.cape))c.cape="none";
         c.accent|=0xff000000;
         return c;
     }

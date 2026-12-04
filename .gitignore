@@ -3,3 +3,7 @@ dist/
 assets/icon.png
 .env
 *.log
+
+client/.gradle/
+client/build/
+assets/client/*.jar

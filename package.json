@@ -1,19 +1,19 @@
 {
   "name": "vexo-client",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Your Game. Evolved.",
   "author": "FluffySharky",
   "license": "SEE LICENSE IN LICENSE",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js",
+    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs",
     "test": "node --test",
     "dist": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "@xmcl/core": "^2.0.0",
-    "@xmcl/installer": "^5.0.0"
+    "@xmcl/installer": "5.0.1"
   },
   "devDependencies": {
     "electron": "^39.0.0",
