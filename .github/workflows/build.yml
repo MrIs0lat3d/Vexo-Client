@@ -1,0 +1,39 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: node scripts/icon.cjs
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vexo-Windows-Installer
+          path: dist/*Setup*.exe
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vexo-Windows-Installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" ./*.exe --repo "$GITHUB_REPOSITORY" --prerelease --title "Vexo Client ${GITHUB_REF_NAME}" --notes "Development preview; Microsoft API approval and end-to-end testing pending."

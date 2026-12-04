@@ -1,0 +1,45 @@
+{
+  "name": "vexo-client",
+  "version": "0.1.0",
+  "description": "Your Game. Evolved.",
+  "author": "FluffySharky",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "@xmcl/core": "^2.0.0",
+    "@xmcl/installer": "^5.0.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0",
+    "sharp": "^0.34.0"
+  },
+  "build": {
+    "appId": "dev.vexo.client",
+    "productName": "Vexo Client",
+    "files": [
+      "src/**",
+      "assets/**",
+      "config/**",
+      "package.json",
+      "LICENSE"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png",
+      "artifactName": "Vexo-Client-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "license": "LICENSE"
+    }
+  }
+}

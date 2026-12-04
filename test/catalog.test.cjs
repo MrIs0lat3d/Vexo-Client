@@ -1,0 +1,3 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{segment,filters}=require('../src/catalog.cjs');
+test('rejects unsafe names',()=>{for(const n of ['../test','..','a/b','a\\b','C:bad',''])assert.throws(()=>segment(n));assert.equal(segment('sodium.jar'),'sodium.jar');});
+test('filters version and loader',()=>assert.deepEqual(filters({version:'1.21.1',loader:'fabric'},'mod'),[['project_type:mod'],['versions:1.21.1'],['categories:fabric']]));
