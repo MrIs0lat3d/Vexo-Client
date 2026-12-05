@@ -8,7 +8,7 @@ import java.util.*;
 public final class VexoConfig {
     private static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("vexo.json");
-    public static final String[] IDS={"FPS","Coordinates","Keystrokes","Ping","Session","Brand"};
+    public static final String[] IDS={"FPS","Coordinates","Keystrokes","Ping","Session","Brand","Armor","Held item","Cooldown","Trail map"};
     public Map<String, Widget> widgets=new LinkedHashMap<>();
     public String cape="none";
     public String accessory="none";
@@ -26,7 +26,7 @@ public final class VexoConfig {
         try {if(Files.exists(FILE))c=GSON.fromJson(Files.readString(FILE),VexoConfig.class);} catch(Exception e){System.err.println("[Vexo] Configuration could not be read: "+e.getClass().getSimpleName());}
         if(c==null)c=new VexoConfig();
         if(c.widgets==null)c.widgets=new LinkedHashMap<>();
-        for(int i=0;i<IDS.length;i++)if(c.widgets.get(IDS[i])==null)c.widgets.put(IDS[i],new Widget(8,8+24*i));
+        for(int i=0;i<IDS.length;i++)if(c.widgets.get(IDS[i])==null){Widget w=new Widget(8,8+24*i);if(i>=6)w.enabled=false;if(IDS[i].equals("Trail map")){w.x=200;w.y=8;}c.widgets.put(IDS[i],w);}
         if(!Set.of("none","ember","midnight","solar","custom").contains(c.cape==null?"":c.cape))c.cape="none";
         if(!Set.of("none","ember-crown","midnight-crown","solar-crown").contains(c.accessory==null?"":c.accessory))c.accessory="none";
         if(!dev.vexo.common.EmotePose.valid(c.emote))c.emote="wave";

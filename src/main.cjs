@@ -17,6 +17,7 @@ async function launch(id){const i=get(id);writable(i);running.add(id);let starte
  if(!session||session.expires<Date.now()+60000)session=await auth.restore(accountFile(),state.clientId);
  if(!session)throw Error('Sign in with Microsoft first. Minecraft Java ownership is required.');
  const core=require('@xmcl/core'),installer=require('@xmcl/installer'),location=dir(i);
+ await fs.rm(path.join(location,'config','vexo-social-session.json'),{force:true});
  const m=await json(manifest),v=m.versions.find(x=>x.id===i.version);if(!v)throw Error('Version missing from manifest');
  const metadata=await json(v.url);const java=await runtime.select(root,state.java,metadata.javaVersion?.majorVersion||8,t=>send('status',t));if(!compat.loaderAllowed(i.version,i.loader))throw Error('This loader does not support this Minecraft version.');
  send('status','Installing Minecraft…');await installer.install(v,location);

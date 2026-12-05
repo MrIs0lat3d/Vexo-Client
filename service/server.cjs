@@ -8,7 +8,7 @@ const CAPES=new Set(['none','ember','midnight','solar']),ACCESS=new Set(['none',
 function token(){return crypto.randomBytes(32).toString('hex');}
 function clean(v){return {cape:CAPES.has(v.cape)?v.cape:'none',accessory:ACCESS.has(v.accessory)?v.accessory:'none'};}
 const now=()=>Date.now();
-function sweep(){for(const map of [sessions,challenges,limits])for(const [k,v] of map)if(v.until<=now())map.delete(k);}
+function sweep(){for(const map of [sessions,challenges,limits])for(const [k,v] of map)if(v.until<=now()){map.delete(k);if(map===sessions)profiles.delete(v.uuid);}}
 const cleanup=setInterval(sweep,30000);cleanup.unref();
 function reply(res,code,body){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
 async function body(req){if(!String(req.headers['content-type']||'').startsWith('application/json'))throw Object.assign(Error('JSON required'),{status:415});let n=0,parts=[];for await(const chunk of req){n+=chunk.length;if(n>8192)throw Object.assign(Error('Request too large'),{status:413});parts.push(chunk);}const v=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid JSON');return v;}
@@ -22,7 +22,7 @@ function createServer(verify=async(name,id)=>{const u='https://sessionserver.moj
    if(req.method!=='POST')return reply(res,405,{error:'POST required'});
    if(req.url==='/v1/challenge'){
     const v=await body(req),id=uuid(v.uuid);if(!allowed.has(id)||!NAME.test(v.name))return reply(res,403,{error:'Not in this private service allowlist'});
-    if(challenges.size>=1000)return reply(res,503,{error:'Busy'});const c=token();challenges.set(c,{uuid:id,name:v.name,until:now()+90000});return reply(res,200,{challenge:c});
+    if(challenges.size>=1000)return reply(res,503,{error:'Busy'});const c=crypto.randomBytes(20).toString('hex');challenges.set(c,{uuid:id,name:v.name,until:now()+90000});return reply(res,200,{challenge:c});
    }
    if(req.url==='/v1/verify'){
     const v=await body(req),c=typeof v.challenge==='string'&&challenges.get(v.challenge);if(!c||c.until<=now())return reply(res,401,{error:'Challenge expired'});challenges.delete(v.challenge);
