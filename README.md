@@ -17,8 +17,16 @@ Lunar, LabyMod, Badlion and Feather each have their own approach. Vexo takes a d
 ### Vexo Studio — 0.5.0
 Fabric 1.21.1 source module: Escape → Vexo Studio opens a custom HUD editor with six widgets, draggable positions, accent colors, compact mode, three local capes, a 64×32 cape editor with PNG import and a Vexo-branded title and splash screen. The Windows build bundles the module and installs Fabric API for compatible instances. Build verification pending. See [client/README.md](client/README.md).
 
-### Planned
-Cross-version HUD support, multiplayer cosmetics/accessories/emotes/badges, minimap, fair-play PvP HUD, automatic Java runtime selection, tested Sodium presets and optional Vulkan alternatives, CurseForge, clip recording and editing, and authenticated cosmetic service. No performance claims until benchmarks exist.
+### 0.6.0 feature status
+- Managed Java detection and checksum-verified runtime downloads for Windows x64.
+- Version-matched Modrinth performance, HUD and minimap presets, including an optional VulkanMod preset. Third-party mods retain their own licenses; no measured FPS improvements are claimed.
+- CurseForge search and downloads through an authorized developer API key, honoring author distribution restrictions.
+- Clip Studio: explicitly selected Minecraft window capture, video-only recording, local import, preview, trimming and WebM export.
+- Fabric 1.21.1: ten configurable HUD modules, equipment durability, attack cooldown, session trail map, cape/crown/emote rendering and optional private cosmetic synchronization.
+- Fabric 1.20.1: separate eight-module HUD/layout adapter. Forge 1.21.1: initial HUD adapter.
+- Private self-hosted cosmetic service: verified Minecraft identities, preset capes/crowns, emote events and badges; opt-in, allowlisted, not deployed by default. Custom capes remain local.
+
+**Still outstanding:** native adapters for the rest of the 1.13–26.3 version range, full Forge parity, moderated multiplayer custom cape uploads, publicly hosted cosmetic service, audio and advanced video editing, actual client/loader compatibility tests and performance benchmarks. The source previews are not a claim of successful game compilation, Windows packaging or runtime tests.
 
 ### Development
 Install Node.js 22 and appropriate Java. Run `npm install`, `npm run check`, `npm test`, `npm start`. Windows installer: `node scripts/icon.cjs` then `npm run dist`. Build locally without Actions using `build-windows.cmd`; see [Windows build instructions](BUILDING.md). CI is manual-only and publishes only after successful checks. See [Actions](https://github.com/MrIs0lat3d/Vexo-Client/actions) and [Releases](https://github.com/MrIs0lat3d/Vexo-Client/releases).
@@ -39,3 +47,7 @@ Optional permanent online setup: `build-online-setup.cmd` creates a Windows boot
 
 ## Vexo 0.5 — cosmetics and compatibility
 Launcher Wardrobe includes a 64×32 cape editor, custom PNG import, presets, crown and emote selection. Fabric 1.21.1 adds local crown geometry and timed Wave/Cheer/Dance animations. The separate optional Forge 1.21.1 HUD module is a source preview. Launcher selection covers release versions 1.13–26.3 and prevents incompatible Vexo JAR installation; not all versions have client adapters yet. See [Compatibility](docs/compatibility.md). All new game-side rendering is compile/runtime unverified until built on your PC.
+
+
+## Build 0.6.0
+Run `build-windows.cmd --all` to attempt the Fabric 1.21.1, Fabric 1.20.1 and Forge 1.21.1 builds and package the launcher. Each optional module can also be built separately. See [build instructions](BUILDING.md), [compatibility](docs/compatibility.md) and [private cosmetic service](docs/cosmetic-service.md).
