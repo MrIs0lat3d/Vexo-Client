@@ -42,3 +42,6 @@ Build scripts automatically select JDK 21 and clear inherited Java option variab
 Native UI rendering and .NET/Inno compilation still need Windows validation; the runtime installer library's newer Minecraft and Forge support needs real testing. The desktop clip recorder, multiplayer cosmetic handshake, all-version native in-game adapters, and full Forge parity are not yet ported.
 
 The launcher and setup embed the Vexo icon. Native Fabric and Quilt setup use official loader metadata. The Xbox requests preserve the required JSON field capitalization. These source-level corrections still require Windows compilation and login testing.
+
+## Startup troubleshooting
+The native launcher writes startup phases and exceptions to `%LOCALAPPDATA%\Vexo Client\startup.log`. If the window fails to open, read the log rather than reinstalling Java or rebuilding Minecraft modules. Run `dotnet run --project launcher\Vexo.Client.csproj -- --safe-rendering` to test WPF software rendering if the normal launch fails. Optional icon and skin-preview failures do not block access to the other launcher pages. Do not share account files or tokens. Windows runtime validation is still required.

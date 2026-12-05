@@ -24,11 +24,52 @@ public partial class MainWindow:Window
     static readonly string[] pages={"Play","Instances","Content","Servers","Media","Wardrobe","Studio","News","Settings"};
     static readonly string[] icons={"M7,4 L21,12 7,20 Z","M2,8 L12,3 22,8 12,13 Z M2,12 L12,17 22,12 M2,16 L12,21 22,16","M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z","M3,4 H21 V10 H3 Z M3,14 H21 V20 H3 Z M6,7 H9 M6,17 H9","M3,4 H21 V20 H3 Z M3,17 L9,10 14,15 17,12 21,17","M8,3 H16 V11 H8 Z M5,11 H19 V16 H16 V21 H8 V16 H5 Z","M12,2 L22,8 V17 L12,22 2,17 V8 Z M7,12 L11,16 17,8","M4,3 H20 V21 H4 Z M8,7 H16 M8,11 H16 M8,15 H14","M3,6 H21 M3,12 H21 M3,18 H21 M8,3 V9 M16,9 V15 M10,15 V21"};
     public MainWindow(){
-        InitializeComponent();settings=Store.Load();accounts=new();selected=settings.Instances.FirstOrDefault();
+        StartupDiagnostics.Mark("Loading WPF XAML");
+        InitializeComponent();
+        StartupDiagnostics.Mark("Reading launcher settings");
+        settings=Store.Load();accounts=new();selected=settings.Instances.FirstOrDefault();
+        StartupDiagnostics.Mark("Loading window icon");
+        try{var resource=Application.GetResourceStream(new Uri("Assets/vexo.ico",UriKind.Relative));if(resource!=null){using var stream=resource.Stream;Icon=BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);}}catch(Exception ex){StartupDiagnostics.Failure("Optional window icon",ex);}
+        StartupDiagnostics.Mark("Building navigation and branding");
         SmallLogo.Content=Logo();RailLogo.Content=Logo();SplashLogo.Content=Logo();
         for(int i=0;i<pages.Length;i++){string name=pages[i];var stack=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center};stack.Children.Add(new System.Windows.Shapes.Path{Data=Geometry.Parse(icons[i]),Stroke=Brush("#E4E7EF"),StrokeThickness=1.6,Stretch=Stretch.Uniform,Width=22,Height=22,HorizontalAlignment=HorizontalAlignment.Center});stack.Children.Add(Text(name,10,margin:new Thickness(0,5,0,0)));var b=Button(stack,()=>ShowPage(name));b.Height=59;b.Padding=new Thickness(3);b.Margin=new Thickness(0,2,0,2);Navigation.Children.Add(b);nav[name]=b;}
-        Loaded+=async (_,__)=>{ShowPage("Play");await Task.Delay(350);var fade=new DoubleAnimation(1,0,TimeSpan.FromMilliseconds(280));fade.Completed+=(_,__)=>Splash.Visibility=Visibility.Collapsed;Splash.BeginAnimation(OpacityProperty,fade);AccountButton.IsEnabled=false;SetStatus("Restoring account…");try{account=await accounts.Restore(lifetime.Token);UpdateAccount();if(page=="Play")ShowPage("Play");SetStatus("Ready");}catch{SetStatus("Ready — sign in to play");}finally{restoring=false;AccountButton.IsEnabled=true;}if(!lifetime.IsCancellationRequested)_=CheckUpdates(false);};
+        Loaded+=OnWindowLoaded;
         Closing+=(_,e)=>{if(busy){e.Cancel=true;SetStatus("Finish the current operation before closing Vexo.");}else lifetime.Cancel();};
+    }
+    async void OnWindowLoaded(object sender,RoutedEventArgs e){
+        Loaded-=OnWindowLoaded;
+        try{
+            StartupDiagnostics.Mark("Building initial Play screen");
+            ShowPage("Play");
+            StartupDiagnostics.Mark("Displaying startup transition");
+            await Task.Delay(350);
+            var fade=new DoubleAnimation(1,0,TimeSpan.FromMilliseconds(280));
+            fade.Completed+=(_,__)=>Splash.Visibility=Visibility.Collapsed;
+            Splash.BeginAnimation(OpacityProperty,fade);
+        }catch(Exception ex){
+            StartupDiagnostics.Failure("Initial page or transition",ex);
+            Splash.Visibility=Visibility.Collapsed;
+            PageHost.Content=Card(Stack(Text("Welcome to Vexo",24,true),Text("The Play screen could not initialize. Other pages remain accessible.",13,muted:true),Button("Open instances",()=>ShowPage("Instances"),true)));
+        }
+        StartupDiagnostics.Mark("Restoring account");
+        AccountButton.IsEnabled=false;SetStatus("Restoring account…");
+        try{account=await accounts.Restore(lifetime.Token);UpdateAccount();if(account!=null&&page=="Play")ShowPage("Play");SetStatus("Ready");}
+        catch(Exception ex){StartupDiagnostics.Failure("Account restoration",ex);SetStatus("Ready — sign in to play");}
+        finally{restoring=false;AccountButton.IsEnabled=true;StartupDiagnostics.Complete();}
+        if(!lifetime.IsCancellationRequested)_=CheckUpdates(false);
+    }
+    FrameworkElement SkinPreview(bool home=false){
+        try{
+            var view=new SkinView{AutoRotate=settings.AutoRotate};
+            if(home)skin=view;
+            _=view.LoadSkin(account);
+            return view;
+        }catch(Exception ex){
+            StartupDiagnostics.Failure("Optional 3D preview",ex);
+            var panel=Stack(Logo(),Text("Skin preview unavailable",13,muted:true));
+            panel.Width=170;panel.VerticalAlignment=VerticalAlignment.Center;panel.HorizontalAlignment=HorizontalAlignment.Center;
+            return panel;
+        }
     }
     static Brush Brush(string s)=>(Brush)new BrushConverter().ConvertFromString(s)!;
     static TextBlock Text(string text,double size=13,bool bold=false,Thickness? margin=null,bool muted=false)=>new(){Text=text,FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,Margin=margin??new Thickness(0),Foreground=Brush(muted?"#A1AAB9":"#EDF0F5")};
@@ -49,7 +90,7 @@ public partial class MainWindow:Window
         var stage=new Grid{ClipToBounds=true,Background=new LinearGradientBrush(Color.FromRgb(25,33,49),Color.FromRgb(60,37,43),90)};stage.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});stage.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});stage.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});stage.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});stage.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         var top=new DockPanel{Margin=new Thickness(18,14,18,0)};var rotate=new CheckBox{Content="Auto-rotation",IsChecked=settings.AutoRotate};rotate.Checked+=(_,__)=>{settings.AutoRotate=true;if(skin!=null)skin.AutoRotate=true;Store.Save(settings);};rotate.Unchecked+=(_,__)=>{settings.AutoRotate=false;if(skin!=null)skin.AutoRotate=false;Store.Save(settings);};DockPanel.SetDock(rotate,Dock.Right);top.Children.Add(rotate);top.Children.Add(Text("Drag to rotate",12,muted:true));stage.Children.Add(top);
         var name=Text(account?.Name??"Welcome to Vexo",26,true,new Thickness(0,16,0,0));name.HorizontalAlignment=HorizontalAlignment.Center;Grid.SetRow(name,1);stage.Children.Add(name);
-        skin=new SkinView{AutoRotate=settings.AutoRotate,Margin=new Thickness(25,0,25,0),MinHeight=180};Grid.SetRow(skin,2);stage.Children.Add(skin);_=skin.LoadSkin(account);
+        var preview=SkinPreview(true);preview.Margin=new Thickness(25,0,25,0);preview.MinHeight=180;Grid.SetRow(preview,2);stage.Children.Add(preview);
         var launch=Button(account==null?"Sign in with Microsoft":selected==null?"Create instance":"▶   PLAY  "+selected.Version,Play,true);launch.MinWidth=260;launch.MinHeight=56;launch.FontSize=20;
         var controls=Row(launch,Picker(()=>ShowPage("Play")),Button("+",CreateInstance));controls.HorizontalAlignment=HorizontalAlignment.Center;Grid.SetRow(controls,3);stage.Children.Add(controls);
         var quick=Row(Text("QUICK ACCESS",11,true,muted:true));foreach(var s in settings.Servers.Take(3))quick.Children.Add(Button(s,()=>Clipboard.SetText(s)));quick.Children.Add(Button("Servers",()=>ShowPage("Servers")));quick.HorizontalAlignment=HorizontalAlignment.Center;quick.Margin=new Thickness(12);Grid.SetRow(quick,4);stage.Children.Add(quick);
@@ -71,7 +112,7 @@ public partial class MainWindow:Window
         p.Children.Add(Row(kind,q,Button("Search",Search,true),Button("Installed",Installed),Button("Import",()=>Run(()=>{var d=new OpenFileDialog{Multiselect=true,Filter=Kind()=="mod"?"Mod (*.jar)|*.jar":"Pack (*.zip)|*.zip"};if(d.ShowDialog()==true)foreach(var file in d.FileNames)File.Copy(file,System.IO.Path.Combine(Catalog.Folder(i,Kind()),Catalog.SafeName(System.IO.Path.GetFileName(file))),false);Installed();return Task.CompletedTask;})),Button("Folder",()=>Folder(Catalog.Folder(i,Kind())))));p.Children.Add(results);return Scroll(p);}
     FrameworkElement Servers(){var p=Stack(Text("Server bookmarks",24,true));var host=Input("",300);p.Children.Add(Row(host,Button("Add server",()=>{if(!System.Text.RegularExpressions.Regex.IsMatch(host.Text.Trim(),@"^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$"))return;if(!settings.Servers.Contains(host.Text.Trim()))settings.Servers.Add(host.Text.Trim());Store.Save(settings);ShowPage("Servers");},true)));foreach(var s in settings.Servers)p.Children.Add(Card(Row(Text(s,16,true),Button("Copy address",()=>Clipboard.SetText(s)),Button("Remove",()=>{settings.Servers.Remove(s);Store.Save(settings);ShowPage("Servers");}))));return Scroll(p);}
     FrameworkElement Media(){var p=Stack(Text("Media library",24,true),Picker(()=>ShowPage("Media")));if(selected!=null){string folder=System.IO.Path.Combine(Store.InstanceDir(selected),"screenshots");Directory.CreateDirectory(folder);p.Children.Add(Button("Open screenshots folder",()=>Folder(folder)));foreach(var file in Directory.GetFiles(folder,"*.png").Take(80)){var im=new Image{Height=130,Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Left};try{var b=new BitmapImage();b.BeginInit();b.UriSource=new Uri(file);b.DecodePixelWidth=400;b.CacheOption=BitmapCacheOption.OnLoad;b.EndInit();im.Source=b;p.Children.Add(Card(Row(im,Text(System.IO.Path.GetFileName(file)))));}catch{}}}p.Children.Add(Text("Native clip recording and trimming have not been ported yet.",12,muted:true));return Scroll(p);}
-    FrameworkElement Wardrobe(){var p=Stack(Text("Wardrobe",24,true),Picker(()=>ShowPage("Wardrobe")));if(selected==null){p.Children.Add(Text("Create an instance first."));return p;}var i=selected;var c=Store.Config(i);var grid=new Grid();grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(270)});grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});var model=new SkinView{Height=350,AutoRotate=settings.AutoRotate};_=model.LoadSkin(account);grid.Children.Add(Card(model));var editor=new CapeEditor(i,c);Grid.SetColumn(editor,1);grid.Children.Add(editor);p.Children.Add(grid);return Scroll(p);}
+    FrameworkElement Wardrobe(){var p=Stack(Text("Wardrobe",24,true),Picker(()=>ShowPage("Wardrobe")));if(selected==null){p.Children.Add(Text("Create an instance first."));return p;}var i=selected;var c=Store.Config(i);var grid=new Grid();grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(270)});grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});var model=SkinPreview();model.Height=350;grid.Children.Add(Card(model));var editor=new CapeEditor(i,c);Grid.SetColumn(editor,1);grid.Children.Add(editor);p.Children.Add(grid);return Scroll(p);}
     FrameworkElement Studio(){var p=Stack(Text("Vexo Studio",24,true),Picker(()=>ShowPage("Studio")));p.Children.Add(Card(Stack(Text("In-game modules",18,true),Text("Open Vexo Studio from Minecraft's pause menu to change the HUD and cosmetics. Native modules are version-specific.",13,muted:true))));if(selected!=null){var i=selected;foreach(var preset in new[]{("Balanced performance",new[]{"sodium","lithium","ferrite-core","entityculling"}),("Vulkan alternative",new[]{"vulkanmod"}),("Minimap",new[]{"xaeros-minimap"}),("HUD add-ons",new[]{"betterf3","appleskin"})}){p.Children.Add(Card(Stack(Text(preset.Item1,16,true),Text("Installs compatible Modrinth releases when available. Review server rules and renderer conflicts.",12,muted:true),Button("Install preset",()=>Run(async()=>{var mods=Directory.GetFiles(Catalog.Folder(i,"mod")).Select(System.IO.Path.GetFileName).ToArray();if(preset.Item1.StartsWith("Vulkan")&&mods.Any(n=>n!=null&&System.Text.RegularExpressions.Regex.IsMatch(n,@"^(sodium|iris|optifine|embeddium).*\.jar$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))||preset.Item1.StartsWith("Balanced")&&mods.Any(n=>n!=null&&n.StartsWith("vulkanmod",StringComparison.OrdinalIgnoreCase)&&n.EndsWith(".jar")))throw new InvalidOperationException("Use a separate instance for incompatible renderers.");var skipped=new List<string>();foreach(var id in preset.Item2){try{await Catalog.Install(i,"mod",id,lifetime.Token);}catch(IOException){skipped.Add(id);}}SetStatus(skipped.Count==0?"Preset installed":"Not installed: "+string.Join(", ",skipped));})))));}}return Scroll(p);}
     FrameworkElement News(){var p=Stack(Text("Minecraft & Vexo news",24,true),Button("Minecraft news",()=>Open("https://www.minecraft.net/en-us/articles")),Button("Vexo releases",()=>Open("https://github.com/MrIs0lat3d/Vexo-Client/releases")));_=FillNews(p);return Scroll(p);}
     FrameworkElement SettingsPage(){var p=Stack(Text("Launcher settings",24,true));var java=Input(settings.Java,380);var ram=Input(settings.Ram.ToString(),150);var render=Input(settings.Render.ToString(),150);var sim=Input(settings.Simulation.ToString(),150);p.Children.Add(Card(Stack(Text("Java executable (auto or full path)",15,true),java,Text("Allocated RAM (MB)",15,true),ram,Text("Render distance (chunks)",15,true),render,Text("Simulation distance (chunks)",15,true),sim,Button("Save settings",()=>{if(!int.TryParse(ram.Text,out var r)||!int.TryParse(render.Text,out var d)||!int.TryParse(sim.Text,out var s)){SetStatus("Enter valid numbers");return;}long total=GC.GetGCMemoryInfo().TotalAvailableMemoryBytes/1048576;settings.Ram=Math.Clamp(r,1024,(int)Math.Max(1024,Math.Min(32768,total*3/4)));settings.Render=Math.Clamp(d,2,32);settings.Simulation=Math.Clamp(s,2,16);settings.Java=string.IsNullOrWhiteSpace(java.Text)?"auto":java.Text.Trim();Store.Save(settings);ShowPage("Settings");SetStatus("Settings saved");},true))));p.Children.Add(Card(Stack(Text("Storage",16,true),Text(Store.Root,12,muted:true),Button("Open data folder",()=>Folder(Store.Root)))));return Scroll(p);}

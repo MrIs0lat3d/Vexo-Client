@@ -24,14 +24,14 @@ public sealed class SkinView:Viewport3D
         Loaded+=(_,__)=>timer.Start();Unloaded+=(_,__)=>timer.Stop();DefaultModel();
     }
     public async Task LoadSkin(GameAccount? account){
-        if(account?.Skin==null){DefaultModel();return;}
+        if(account?.Skin==null)return;
         try{
             var u=new Uri(account.Skin.Replace("http://","https://"));if(u.Host!="textures.minecraft.net"||u.Scheme!="https")return;
             var bytes=await Game.Http.GetByteArrayAsync(u);if(bytes.Length>1_000_000)return;
             using var stream=new MemoryStream(bytes);var bmp=new BitmapImage();bmp.BeginInit();bmp.CacheOption=BitmapCacheOption.OnLoad;bmp.StreamSource=stream;bmp.EndInit();
             if(bmp.PixelWidth!=64||(bmp.PixelHeight!=64&&bmp.PixelHeight!=32))return;
             Build(bmp,account.Slim);
-        }catch{DefaultModel();}
+        }catch(Exception ex){StartupDiagnostics.Failure("Loading skin texture",ex);try{DefaultModel();}catch(Exception fallback){StartupDiagnostics.Failure("Fallback skin model",fallback);}}
     }
     void DefaultModel(){
         var pixels=new byte[64*64*4];for(int y=0;y<64;y++)for(int x=0;x<64;x++){int k=(y*64+x)*4;pixels[k]=44;pixels[k+1]=(byte)(105+(x+y)%3*8);pixels[k+2]=185;pixels[k+3]=255;}

@@ -33,7 +33,11 @@ public static class Store
     public static void Write(string file,string value){Directory.CreateDirectory(Path.GetDirectoryName(file)!);string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllText(tmp,value);File.Move(tmp,file,true);}
     public static JsonObject Config(Instance i){var file=Path.Combine(InstanceDir(i),"config","vexo.json");return File.Exists(file)?JsonNode.Parse(File.ReadAllText(file))?.AsObject()??new():new();}
     public static void SaveConfig(Instance i,JsonObject c)=>Write(Path.Combine(InstanceDir(i),"config","vexo.json"),c.ToJsonString(Options));
-    public static JsonObject Project()=>JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"config","project.json")))!.AsObject();
+    public static JsonObject Project(){
+        var file=Path.Combine(AppContext.BaseDirectory,"config","project.json");
+        try{return JsonNode.Parse(File.ReadAllText(file))?.AsObject()??new JsonObject();}
+        catch(Exception ex){StartupDiagnostics.Failure("Reading project configuration; sign-in disabled",ex);return new JsonObject();}
+    }
     public static bool InRange(string s)=>System.Text.RegularExpressions.Regex.IsMatch(s,@"^\d+\.\d+(\.\d+)?$")&&Version.TryParse(s,out var v)&&v>=new Version(1,13)&&v<=new Version(26,3,0);
     public static string? Module(Instance i)=>(i.Version,i.Loader) switch {("1.21.1","fabric")=>"vexo-ingame-1.21.1.jar",("1.20.1","fabric")=>"vexo-fabric-1.20.1.jar",("1.21.1","forge")=>"vexo-forge-1.21.1.jar",_=>null};
 }
