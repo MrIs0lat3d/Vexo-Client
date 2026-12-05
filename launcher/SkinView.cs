@@ -48,7 +48,7 @@ public sealed class SkinView:Viewport3D
         if(overlay){Cube(texture,-4,8,-4,8,8,8,32,0,true);if(!legacy){Cube(texture,-4,-4,-2,8,12,4,16,32,true);Cube(texture,-4-arm,-4,-2,arm,12,4,40,32,true);Cube(texture,4,-4,-2,arm,12,4,48,48,true);Cube(texture,-4,-16,-2,4,12,4,0,32,true);Cube(texture,0,-16,-2,4,12,4,0,48,true);}}
     }
     void Cube(BitmapSource tex,double x,double y,double z,int w,int h,int d,int u,int v,bool outer){
-        double e=outer?.23:0;double l=x-e,r=x+w+e,b=y-e,t=y+h+e,n=z-e,f=z+d+e;
+        double e=outer ? .23 : 0;double l=x-e,r=x+w+e,b=y-e,t=y+h+e,n=z-e,f=z+d+e;
         Point3D P(double a,double b,double c)=>new(a,b,c);
         Face(tex,u+d,v+d,w,h,P(l,t,f),P(r,t,f),P(r,b,f),P(l,b,f));
         Face(tex,u+d+w+d,v+d,w,h,P(r,t,n),P(l,t,n),P(l,b,n),P(r,b,n));

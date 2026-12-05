@@ -10,6 +10,7 @@ DefaultDirName={localappdata}\Programs\Vexo Client
 DefaultGroupName=Vexo Client
 OutputDir=..\dist
 OutputBaseFilename=Vexo-Client-Setup-{#AppVersion}
+SetupIconFile=..\launcher\Assets\vexo.ico
 UninstallDisplayIcon={app}\Vexo Client.exe
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

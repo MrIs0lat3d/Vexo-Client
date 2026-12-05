@@ -8,9 +8,11 @@
     <AssemblyName>Vexo Client</AssemblyName>
     <RootNamespace>Vexo</RootNamespace>
     <Version>0.7.0</Version>
+    <ApplicationIcon>Assets/vexo.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets/vexo.ico" />
     <PackageReference Include="CmlLib.Core" Version="4.0.6" />
     <PackageReference Include="CmlLib.Core.Installer.Forge" Version="2.0.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
