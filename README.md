@@ -33,3 +33,5 @@ The output is `dist/Vexo-Client-Setup-0.7.0.exe`. Build and test locally before 
 [License](LICENSE): noncommercial source-available with attribution; not OSI-approved open source. Third-party dependencies retain their licenses. Minecraft is not included in the repository. Unofficial project, not affiliated with Mojang or the other clients.
 
 Launcher UI follow-up: native dark selection controls, page transitions, compact Modrinth cards, custom instance PNG icons, recoverable instance removal, launcher appearance settings and full-body skin preview. The cape builder and HUD editor are in-game in the Fabric 1.21.1 adapter. Version browsing uses official stable releases at or above 1.13, not a hard-coded maximum. Microsoft sign-in still requires an authorized project ID; no ID is bundled. Windows runtime testing remains required.
+
+The Servers page now displays a curated featured selection ranked by available live player counts via mcsrvstat.us, with icons and bookmarks. This is not a comprehensive global ranking. Server address/status requests use that external service. Launcher navigation no longer includes a cosmetic editor.
