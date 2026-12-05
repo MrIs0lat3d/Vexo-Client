@@ -9,15 +9,15 @@ using System.Windows.Threading;
 namespace Vexo;
 public sealed class SkinView:Viewport3D
 {
-    readonly AxisAngleRotation3D yaw=new(new Vector3D(0,1,0),-25);
+    readonly AxisAngleRotation3D yaw=new(new Vector3D(0,1,0),-18);
     readonly Model3DGroup model=new();
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(33)};
     Point? drag;
     public bool AutoRotate=true;
     public SkinView(){
         ClipToBounds=true;var camera=new OrthographicCamera(new Point3D(0,2,70),new Vector3D(0,-2,-70),new Vector3D(0,1,0),42);Camera=camera;
-        SizeChanged+=(_,__)=>camera.Width=42*Math.Max(1,ActualWidth/Math.Max(1,ActualHeight));
-        var scene=new Model3DGroup();scene.Children.Add(new AmbientLight(Color.FromRgb(155,155,155)));scene.Children.Add(new DirectionalLight(Colors.White,new Vector3D(-1,-1,-2)));
+        SizeChanged+=(_,__)=>camera.Width=44*Math.Max(1,ActualWidth/Math.Max(1,ActualHeight));
+        var scene=new Model3DGroup();scene.Children.Add(new AmbientLight(Color.FromRgb(185,185,185)));scene.Children.Add(new DirectionalLight(Color.FromRgb(100,100,100),new Vector3D(-1,-1,-2)));
         scene.Children.Add(model);model.Transform=new RotateTransform3D(yaw);
         Children.Add(new ModelVisual3D{Content=scene});
         MouseLeftButtonDown+=(_,e)=>{drag=e.GetPosition(this);CaptureMouse();};MouseMove+=(_,e)=>{if(drag is Point p){var q=e.GetPosition(this);yaw.Angle+=(q.X-p.X)*.6;drag=q;}};MouseLeftButtonUp+=(_,__)=>{drag=null;ReleaseMouseCapture();};LostMouseCapture+=(_,__)=>drag=null;
@@ -37,10 +37,22 @@ public sealed class SkinView:Viewport3D
     void DefaultModel(){
         var pixels=new byte[64*64*4];
         void Paint(int x,int y,int w,int h,byte r,byte g,byte b){for(int iy=y;iy<y+h;iy++)for(int ix=x;ix<x+w;ix++){int n=(iy*64+ix)*4;pixels[n]=b;pixels[n+1]=g;pixels[n+2]=r;pixels[n+3]=255;}}
-        Paint(0,0,32,16,193,145,111);Paint(0,0,32,7,67,43,32);
-        Paint(8,8,8,2,67,43,32);Paint(8,10,2,2,67,43,32);Paint(10,11,2,1,240,240,240);Paint(13,11,2,1,240,240,240);Paint(11,11,1,1,69,76,116);Paint(13,11,1,1,69,76,116);Paint(11,14,3,1,131,84,66);
-        Paint(16,16,24,16,42,120,125);Paint(40,16,16,16,193,145,111);Paint(40,16,16,8,42,120,125);Paint(32,48,16,16,193,145,111);Paint(32,48,16,8,42,120,125);
-        Paint(0,16,16,16,48,61,97);Paint(16,48,16,16,48,61,97);Paint(0,28,16,4,62,55,49);Paint(16,60,16,4,62,55,49);
+        // Original Vexo guest skin: dark hoodie, orange trim, distinct face and hair.
+        Paint(0,0,32,16,197,150,115);
+        Paint(8,0,16,8,50,33,30);
+        foreach(int x in new[]{0,8,16,24})Paint(x,8,8,2,50,33,30);
+        Paint(0,10,2,4,50,33,30);Paint(22,10,2,4,50,33,30);Paint(24,10,8,6,50,33,30);
+        Paint(8,10,1,2,65,41,33);Paint(15,10,1,2,65,41,33);
+        Paint(9,11,2,1,242,242,237);Paint(13,11,2,1,242,242,237);
+        Paint(10,11,1,1,88,66,42);Paint(13,11,1,1,88,66,42);
+        Paint(11,13,2,1,168,104,75);Paint(10,14,4,1,137,78,61);
+        Paint(16,16,24,16,42,45,57);Paint(20,20,8,1,237,119,38);Paint(23,21,2,4,237,119,38);Paint(20,28,8,1,62,68,84);
+        Paint(40,16,16,16,42,45,57);Paint(32,48,16,16,42,45,57);
+        Paint(40,26,16,2,237,119,38);Paint(32,58,16,2,237,119,38);
+        Paint(40,28,16,4,197,150,115);Paint(32,60,16,4,197,150,115);
+        Paint(0,16,16,16,51,58,76);Paint(16,48,16,16,51,58,76);
+        Paint(0,28,16,4,30,32,40);Paint(16,60,16,4,30,32,40);
+        Paint(0,29,16,1,237,119,38);Paint(16,61,16,1,237,119,38);
         var bmp=BitmapSource.Create(64,64,96,96,PixelFormats.Bgra32,null,pixels,64*4);Build(bmp,false,false);
     }
     void Build(BitmapSource texture,bool slim,bool overlay=true){
@@ -65,8 +77,15 @@ public sealed class SkinView:Viewport3D
     void Face(BitmapSource texture,int u,int v,int w,int h,params Point3D[] p){
         if(u+w>texture.PixelWidth||v+h>texture.PixelHeight)return;
         var crop=new CroppedBitmap(texture,new Int32Rect(u,v,w,h));
-        // Upscale nearest-neighbour before WPF's 3D sampling.
-        var scaled=new TransformedBitmap(crop,new ScaleTransform(8,8));var brush=new ImageBrush(scaled);RenderOptions.SetBitmapScalingMode(brush,BitmapScalingMode.NearestNeighbor);
+        // Explicit nearest-neighbor enlargement; WPF's TransformedBitmap interpolation
+        // does not preserve the original Minecraft pixel edges.
+        var converted=new FormatConvertedBitmap(crop,PixelFormats.Bgra32,null,0);
+        byte[] source=new byte[w*h*4];converted.CopyPixels(source,w*4,0);
+        if(!Enumerable.Range(0,w*h).Any(i=>source[i*4+3]!=0))return;
+        const int zoom=16;int sw=w*zoom,sh=h*zoom;byte[] pixels=new byte[sw*sh*4];
+        for(int y=0;y<sh;y++)for(int x=0;x<sw;x++){int from=((y/zoom)*w+x/zoom)*4,to=(y*sw+x)*4;Buffer.BlockCopy(source,from,pixels,to,4);}
+        var scaled=BitmapSource.Create(sw,sh,96,96,PixelFormats.Bgra32,null,pixels,sw*4);scaled.Freeze();
+        var brush=new ImageBrush(scaled){Stretch=Stretch.Fill,AlignmentX=AlignmentX.Center,AlignmentY=AlignmentY.Center};RenderOptions.SetBitmapScalingMode(brush,BitmapScalingMode.NearestNeighbor);
         var mesh=new MeshGeometry3D{Positions=new Point3DCollection(p),TextureCoordinates=new PointCollection{new(0,0),new(1,0),new(1,1),new(0,1)},TriangleIndices=new Int32Collection{0,2,1,0,3,2}};
         var material=new DiffuseMaterial(brush);model.Children.Add(new GeometryModel3D(mesh,material){BackMaterial=material});
     }

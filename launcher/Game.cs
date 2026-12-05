@@ -24,8 +24,22 @@ public static class Game
         if(account.Expires<=DateTimeOffset.UtcNow.AddMinutes(1))throw new InvalidOperationException("Please sign in again.");
         if(!Store.InRange(i.Version))throw new InvalidOperationException("Version outside supported launcher range.");
         string directory=Store.InstanceDir(i);
-        Directory.CreateDirectory(directory);
-        var path=new MinecraftPath(directory);var launcher=new MinecraftLauncher(path);
+        var (version,launcher)=await Prepare(i,settings,directory,progress,ct);
+        if(account.Expires<=DateTimeOffset.UtcNow.AddMinutes(1))throw new InvalidOperationException("Session expired during installation. Sign in again.");
+        var launch=new MLaunchOption{Session=new MSession{Username=account.Name,UUID=account.Uuid,AccessToken=account.Token,Xuid=account.Xuid},MaximumRamMb=settings.Ram,MinimumRamMb=512,GameLauncherName="Vexo Client",GameLauncherVersion="0.7.0",ClientId=clientId};
+        if(settings.Java!="auto")launch.JavaPath=settings.Java;
+        var process=await launcher.BuildProcessAsync(version,launch);
+        using(process){
+            process.StartInfo.UseShellExecute=false;process.StartInfo.RedirectStandardOutput=true;process.StartInfo.RedirectStandardError=true;
+            process.StartInfo.Environment.Remove("_JAVA_OPTIONS");process.StartInfo.Environment.Remove("JAVA_TOOL_OPTIONS");process.StartInfo.Environment.Remove("JDK_JAVA_OPTIONS");
+            process.OutputDataReceived+=(_,__)=>{};process.ErrorDataReceived+=(_,__)=>{};
+            var started=DateTime.UtcNow;process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
+            progress("Minecraft is running");await process.WaitForExitAsync();i.Seconds+=(long)(DateTime.UtcNow-started).TotalSeconds;progress("Minecraft exited ("+process.ExitCode+")");
+        }
+    }
+    internal static async Task<(string Version,MinecraftLauncher Launcher)> Prepare(Instance i,Settings settings,string installRoot,Action<string> progress,CancellationToken ct){
+        string directory=Store.InstanceDir(i);Directory.CreateDirectory(directory);Directory.CreateDirectory(installRoot);
+        var path=new MinecraftPath(installRoot);var launcher=new MinecraftLauncher(path);
         string version=i.Version;
         progress("Preparing "+i.Loader+" "+i.Version+"…");
         if(i.Loader=="fabric"){
@@ -36,7 +50,7 @@ public static class Game
             string lv=entry["loader"]!["version"]!.ToString();
             var profile=await Json("https://meta.fabricmc.net/v2/versions/loader/"+Uri.EscapeDataString(i.Version)+"/"+Uri.EscapeDataString(lv)+"/profile/json",ct);
             version=Catalog.SafeName(profile["id"]!.ToString());
-            Store.Write(Path.Combine(directory,"versions",version,version+".json"),profile.ToJsonString());
+            Store.Write(Path.Combine(installRoot,"versions",version,version+".json"),profile.ToJsonString());
             launcher=new MinecraftLauncher(path);
         }else if(i.Loader=="forge"){
             var forge=new ForgeInstaller(launcher);
@@ -53,7 +67,7 @@ public static class Game
             if(entry==null)throw new InvalidOperationException("No compatible Quilt loader.");
             string lv=entry["loader"]!["version"]!.ToString();
             var profile=await Json("https://meta.quiltmc.org/v3/versions/loader/"+Uri.EscapeDataString(i.Version)+"/"+Uri.EscapeDataString(lv)+"/profile/json",ct);
-            version=Catalog.SafeName(profile["id"]!.ToString());Store.Write(Path.Combine(directory,"versions",version,version+".json"),profile.ToJsonString());
+            version=Catalog.SafeName(profile["id"]!.ToString());Store.Write(Path.Combine(installRoot,"versions",version,version+".json"),profile.ToJsonString());
             launcher=new MinecraftLauncher(path);
         }else if(i.Loader!="vanilla")throw new InvalidOperationException("Unknown loader.");
         ct.ThrowIfCancellationRequested();
@@ -68,20 +82,6 @@ public static class Game
         string opts=Path.Combine(directory,"options.txt");
         var lines=File.Exists(opts)?File.ReadAllLines(opts).Where(l=>!l.StartsWith("renderDistance:")&&!l.StartsWith("simulationDistance:")).ToList():new List<string>();
         lines.Add("renderDistance:"+settings.Render);lines.Add("simulationDistance:"+settings.Simulation);Store.Write(opts,string.Join("\n",lines)+"\n");
-        if(account.Expires<=DateTimeOffset.UtcNow.AddMinutes(1))throw new InvalidOperationException("Session expired during installation. Sign in again.");
-        var launch=new MLaunchOption{Session=new MSession{Username=account.Name,UUID=account.Uuid,AccessToken=account.Token,Xuid=account.Xuid},MaximumRamMb=settings.Ram,MinimumRamMb=512,GameLauncherName="Vexo Client",GameLauncherVersion="0.7.0",ClientId=clientId};
-        if(settings.Java!="auto")launch.JavaPath=settings.Java;
-        var process=await launcher.BuildProcessAsync(version,launch);
-        using(process){
-            // Drain output without logging authentication material.
-            process.StartInfo.UseShellExecute=false;process.StartInfo.RedirectStandardOutput=true;process.StartInfo.RedirectStandardError=true;
-            process.StartInfo.Environment.Remove("_JAVA_OPTIONS");process.StartInfo.Environment.Remove("JAVA_TOOL_OPTIONS");process.StartInfo.Environment.Remove("JDK_JAVA_OPTIONS");
-            process.OutputDataReceived+=(_,__)=>{};process.ErrorDataReceived+=(_,__)=>{};
-            var started=DateTime.UtcNow;process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
-            progress("Minecraft is running");
-            await process.WaitForExitAsync();
-            i.Seconds+=(long)(DateTime.UtcNow-started).TotalSeconds;
-            progress("Minecraft exited ("+process.ExitCode+")");
-        }
+        return (version,launcher);
     }
 }
