@@ -15,7 +15,8 @@ public sealed class AccountService
     static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(30)};
     const string Auth="https://login.microsoftonline.com/consumers/oauth2/v2.0/";
     static string FileName=>Path.Combine(Store.Root,"account.dpapi");
-    public string ClientId {get;}=Store.Project()["microsoftClientId"]?.GetValue<string>()??"";
+    public string ClientId {get;}=Environment.GetEnvironmentVariable("VEXO_MICROSOFT_CLIENT_ID")?.Trim()??Store.Project()["microsoftClientId"]?.GetValue<string>()??"";
+    public bool IsConfigured=>Guid.TryParse(ClientId,out _);
     static string B64(byte[] b)=>Convert.ToBase64String(b).TrimEnd('=').Replace('+','-').Replace('/','_');
     static async Task<JsonObject> Post(string url,HttpContent content,CancellationToken ct){using var r=await Http.PostAsync(url,content,ct);if(!r.IsSuccessStatusCode)throw new InvalidOperationException("Authentication failed ("+(int)r.StatusCode+"). Check account permissions and application approval.");return (await r.Content.ReadFromJsonAsync<JsonObject>(cancellationToken:ct))!;}
     async Task<GameAccount> Exchange(JsonObject token,string fallback,CancellationToken ct){

@@ -15,7 +15,8 @@ public sealed class SkinView:Viewport3D
     Point? drag;
     public bool AutoRotate=true;
     public SkinView(){
-        ClipToBounds=true;Camera=new PerspectiveCamera(new Point3D(0,2.1,57),new Vector3D(0,-2.1,-57),new Vector3D(0,1,0),40);
+        ClipToBounds=true;var camera=new OrthographicCamera(new Point3D(0,2,70),new Vector3D(0,-2,-70),new Vector3D(0,1,0),42);Camera=camera;
+        SizeChanged+=(_,__)=>camera.Width=42*Math.Max(1,ActualWidth/Math.Max(1,ActualHeight));
         var scene=new Model3DGroup();scene.Children.Add(new AmbientLight(Color.FromRgb(155,155,155)));scene.Children.Add(new DirectionalLight(Colors.White,new Vector3D(-1,-1,-2)));
         scene.Children.Add(model);model.Transform=new RotateTransform3D(yaw);
         Children.Add(new ModelVisual3D{Content=scene});
@@ -34,17 +35,21 @@ public sealed class SkinView:Viewport3D
         }catch(Exception ex){StartupDiagnostics.Failure("Loading skin texture",ex);try{DefaultModel();}catch(Exception fallback){StartupDiagnostics.Failure("Fallback skin model",fallback);}}
     }
     void DefaultModel(){
-        var pixels=new byte[64*64*4];for(int y=0;y<64;y++)for(int x=0;x<64;x++){int k=(y*64+x)*4;pixels[k]=44;pixels[k+1]=(byte)(105+(x+y)%3*8);pixels[k+2]=185;pixels[k+3]=255;}
-        // Neutral preview until the authenticated skin is available.
+        var pixels=new byte[64*64*4];
+        void Paint(int x,int y,int w,int h,byte r,byte g,byte b){for(int iy=y;iy<y+h;iy++)for(int ix=x;ix<x+w;ix++){int n=(iy*64+ix)*4;pixels[n]=b;pixels[n+1]=g;pixels[n+2]=r;pixels[n+3]=255;}}
+        Paint(0,0,32,16,193,145,111);Paint(0,0,32,7,67,43,32);
+        Paint(8,8,8,2,67,43,32);Paint(8,10,2,2,67,43,32);Paint(10,11,2,1,240,240,240);Paint(13,11,2,1,240,240,240);Paint(11,11,1,1,69,76,116);Paint(13,11,1,1,69,76,116);Paint(11,14,3,1,131,84,66);
+        Paint(16,16,24,16,42,120,125);Paint(40,16,16,16,193,145,111);Paint(40,16,16,8,42,120,125);Paint(32,48,16,16,193,145,111);Paint(32,48,16,8,42,120,125);
+        Paint(0,16,16,16,48,61,97);Paint(16,48,16,16,48,61,97);Paint(0,28,16,4,62,55,49);Paint(16,60,16,4,62,55,49);
         var bmp=BitmapSource.Create(64,64,96,96,PixelFormats.Bgra32,null,pixels,64*4);Build(bmp,false,false);
     }
     void Build(BitmapSource texture,bool slim,bool overlay=true){
         model.Children.Clear();int arm=slim?3:4;bool legacy=texture.PixelHeight==32;
         Cube(texture,-4,8,-4,8,8,8,0,0,false);
         Cube(texture,-4,-4,-2,8,12,4,16,16,false);
-        Cube(texture,-4-arm,-4,-2,arm,12,4,40,16,false);
-        Cube(texture,4,-4,-2,arm,12,4,legacy?40:32,legacy?16:48,false);
-        Cube(texture,-4,-16,-2,4,12,4,0,16,false);Cube(texture,0,-16,-2,4,12,4,legacy?0:16,legacy?16:48,false);
+        Cube(texture,-4-arm-.12,-4,-2,arm,12,4,40,16,false);
+        Cube(texture,4.12,-4,-2,arm,12,4,legacy?40:32,legacy?16:48,false);
+        Cube(texture,-4.06,-16,-2,4,12,4,0,16,false);Cube(texture,.06,-16,-2,4,12,4,legacy?0:16,legacy?16:48,false);
         if(overlay){Cube(texture,-4,8,-4,8,8,8,32,0,true);if(!legacy){Cube(texture,-4,-4,-2,8,12,4,16,32,true);Cube(texture,-4-arm,-4,-2,arm,12,4,40,32,true);Cube(texture,4,-4,-2,arm,12,4,48,48,true);Cube(texture,-4,-16,-2,4,12,4,0,32,true);Cube(texture,0,-16,-2,4,12,4,0,48,true);}}
     }
     void Cube(BitmapSource tex,double x,double y,double z,int w,int h,int d,int u,int v,bool outer){

@@ -15,7 +15,10 @@ public static class Game
     internal static readonly HttpClient Http=new(){Timeout=TimeSpan.FromSeconds(60)};
     static Game(){Http.DefaultRequestHeaders.UserAgent.ParseAdd("Vexo-Client/0.7.0 (github.com/MrIs0lat3d/Vexo-Client)");}
     public static async Task<JsonNode> Json(string url,CancellationToken ct=default)=>await Http.GetFromJsonAsync<JsonNode>(url,ct)??throw new IOException("Empty server response.");
-    public static async Task<string[]> Versions()=> (await Json("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))["versions"]!.AsArray().Where(v=>v?["type"]?.ToString()=="release").Select(v=>v!["id"]!.ToString()).Where(Store.InRange).ToArray();
+    public static async Task<string[]> Versions(){
+        var manifest=await Json("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
+        return manifest["versions"]!.AsArray().Where(v=>v?["type"]?.ToString()=="release").Select(v=>v!["id"]!.ToString()).Where(Store.InRange).Distinct().OrderByDescending(v=>System.Version.Parse(v)).ToArray();
+    }
     public static async Task Play(Instance i,Settings settings,GameAccount account,string clientId,Action<string> progress,CancellationToken ct)
     {
         if(account.Expires<=DateTimeOffset.UtcNow.AddMinutes(1))throw new InvalidOperationException("Please sign in again.");
