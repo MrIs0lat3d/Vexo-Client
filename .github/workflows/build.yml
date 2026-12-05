@@ -1,4 +1,4 @@
-name: Vexo Windows release
+name: Native Windows installer
 on:
   workflow_dispatch:
 permissions:
@@ -8,9 +8,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version: '22'
+          dotnet-version: '8.0.x'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,39 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - run: gradle -p client build --no-daemon
-      - shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force assets/client | Out-Null
-          Copy-Item client/build/libs/vexo-ingame-0.6.0.jar assets/client/vexo-ingame-1.21.1.jar
-      - run: npm install --no-audit --no-fund
-      - run: npm run check
-      - run: npm test
-      - run: node scripts/icon.cjs
-      - run: npm run dist
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build native launcher and modules
+        shell: cmd
+        run: build-windows.cmd --all
       - uses: actions/upload-artifact@v4
         with:
-          name: Vexo-Windows-Installer
-          path: |
-            dist/*Setup*.exe
-            dist/latest.yml
-            dist/*.blockmap
-            assets/client/*.jar
+          name: Vexo-native-installer
+          path: dist/Vexo-Client-Setup-0.7.0.exe
           if-no-files-found: error
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Vexo-Windows-Installer
-          path: artifacts
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v0.6.0-build-${GITHUB_RUN_NUMBER}"
-          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.jar' -o -name '*.yml' -o -name '*.blockmap' \))
-          test "${#files[@]}" -ge 3
-          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Vexo Client 0.6.0 (build ${GITHUB_RUN_NUMBER})" --notes "Development preview. Fabric 1.21.1 Vexo Studio, local capes and HUD; Microsoft app approval required. Unsigned Windows installer."

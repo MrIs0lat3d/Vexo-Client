@@ -7,3 +7,11 @@ assets/icon.png
 client/.gradle/
 client/build/
 assets/client/*.jar
+
+launcher/bin/
+launcher/obj/
+client-forge/.gradle/
+client-forge/build/
+client-fabric-1201/.gradle/
+client-fabric-1201/build/
+.vs/

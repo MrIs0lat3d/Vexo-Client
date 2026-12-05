@@ -1,7 +1,2 @@
-# Local Microsoft sign-in
-
-Vexo uses an OAuth public desktop application, PKCE S256, random state, and a loopback callback bound only to 127.0.0.1. Register the redirect URI http://127.0.0.1/callback as a public/native redirect (the port is chosen at runtime). See Microsoft redirect URI documentation for loopback registration. The app ID is public, not a password or client secret. Minecraft service access must be approved separately; the project does not ship another launcher's ID.
-
-The browser talks to Microsoft, and the launcher exchanges the token with Xbox Live, XSTS, then Minecraft Services directly. No Vexo account server is involved. Refresh tokens stay on the device, encrypted by Electron safeStorage when supported. Sign-out removes the local encrypted account file. No offline entitlement bypass is included. Minecraft Java ownership and applicable family permissions are required.
-
-Do not share tokens, account files, or authentication URLs containing codes. End-to-end login testing is pending.
+# Native launcher account flow
+Vexo 0.7.0 uses the default system browser, Microsoft authorization code with PKCE S256 and random state, and a loopback callback. Configure the authorized desktop application ID in config/project.json before packaging. Register the matching loopback redirect path /callback/ according to Microsoft's requirements. The app ID is public; no client secret belongs in the desktop app. The Xbox Live, XSTS, Minecraft profile and token exchanges happen directly in the native launcher. Refresh tokens are protected using Windows DPAPI for the current Windows user; an unavailable secure store leaves the session in memory. Minecraft Java ownership is required. The application approval issue remains unresolved; no paid subscription is required by Vexo itself. End-to-end testing pending.

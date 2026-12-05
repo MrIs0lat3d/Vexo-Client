@@ -1,52 +1,33 @@
-<p align="center"><img src="assets/logo.svg" width="160" alt="Vexo"></p>
-<h1 align="center">VEXO CLIENT</h1>
-<p align="center"><strong>Your Game. Evolved.</strong></p>
+# Vexo Client
+![Vexo logo](assets/logo.svg)
 
-## Your game should feel like yours.
-Lunar, LabyMod, Badlion and Feather each have their own approach. Vexo takes a different path: a free, source-available Minecraft launcher built around player choice, customization and community. No premium Vexo feature tiers are planned.
+**Your Game. Evolved.**
 
-**Early development preview, not a finished replacement for other clients.**
+A free, source-available Minecraft client focused on customization, performance and player choice. Built by the Vexo community, founded by **FluffySharky (Project Owner)**.
 
-### Foundation
-- Vexo desktop interface, original vector icons, game instances and mod browsing.
-- Microsoft/Xbox browser authentication with local account storage. No separate Vexo account or authentication server required. An approved application ID is required before Minecraft login works.
-- Modrinth mods, resource packs and shaders, version and loader filters, local imports.
-- Minecraft launch integration, server bookmarks, screenshots, settings and Windows installer pipeline.
-- Loader targets: Vanilla, Fabric, Forge, NeoForge and Quilt (integration tests pending).
+## 0.7.0 — Native Windows launcher
 
-### Vexo Studio — 0.5.0
-Fabric 1.21.1 source module: Escape → Vexo Studio opens a custom HUD editor with six widgets, draggable positions, accent colors, compact mode, three local capes, a 64×32 cape editor with PNG import and a Vexo-branded title and splash screen. The Windows build bundles the module and installs Fabric API for compatible instances. Build verification pending. See [client/README.md](client/README.md).
+The Electron desktop application has been replaced by C# and WPF (.NET 8). The launcher renders native XAML controls and a WPF 3D viewport. No Electron, Chromium, HTML, CSS, WebView, Node.js or npm are required to build or run the desktop application.
 
-### 0.6.0 feature status
-- Managed Java detection and checksum-verified runtime downloads for Windows x64.
-- Version-matched Modrinth performance, HUD and minimap presets, including an optional VulkanMod preset. Third-party mods retain their own licenses; no measured FPS improvements are claimed.
-- Clip Studio: explicitly selected Minecraft window capture, video-only recording, local import, preview, trimming and WebM export.
-- Fabric 1.21.1: ten configurable HUD modules, equipment durability, attack cooldown, session trail map, cape/crown/emote rendering and optional private cosmetic synchronization.
-- Fabric 1.20.1: separate eight-module HUD/layout adapter. Forge 1.21.1: initial HUD adapter.
-- Private self-hosted cosmetic service: verified Minecraft identities, preset capes/crowns, emote events and badges; opt-in, allowlisted, not deployed by default. Custom capes remain local.
+- Native dark interface, startup splash, compact navigation, and rotatable 3D Minecraft skin.
+- Microsoft account required to launch Minecraft. The developer still needs an authorized application ID in config/project.json. No password collection or paid Vexo subscription.
+- Native instance management; CmlLib-based Minecraft, Fabric, Forge and NeoForge installation, and Quilt loader metadata.
+- Modrinth search, compatible mod/resource pack/shader installation and local imports.
+- Cape Studio with 64 x 32 drawing, erasing, fill, undo and PNG import. Per-instance cosmetic choices.
+- Native update checking and checksum-verified installer downloads from stable GitHub releases.
+- Windows x64 self-contained .NET publish and Inno Setup installer with normal shortcuts and uninstallation.
 
-**Still outstanding:** native adapters for the rest of the 1.13–26.3 version range, full Forge parity, moderated multiplayer custom cape uploads, publicly hosted cosmetic service, audio and advanced video editing, actual client/loader compatibility tests and performance benchmarks. The source previews are not a claim of successful game compilation, Windows packaging or runtime tests.
+## Minecraft-side modules
+Existing Java source and module versions (0.6.0) are retained. The Fabric 1.21.1 module includes HUD editing, capes, crowns, emotes, equipment information and a local trail map. Fabric 1.20.1 includes a HUD adapter; Forge 1.21.1 includes an experimental HUD adapter. Fabric builds were confirmed by the project owner before the launcher migration. Forge's obsolete reobfJar dependency was removed, but the updated Forge build remains unverified.
 
-### Development
-Install Node.js 22 and appropriate Java. Run `npm install`, `npm run check`, `npm test`, `npm start`. Windows installer: `node scripts/icon.cjs` then `npm run dist`. Build locally without Actions using `build-windows.cmd`; see [Windows build instructions](BUILDING.md). CI is manual-only and publishes only after successful checks. See [Actions](https://github.com/MrIs0lat3d/Vexo-Client/actions) and [Releases](https://github.com/MrIs0lat3d/Vexo-Client/releases).
+Minecraft version selection covers 1.13–26.3 when versions exist in Mojang metadata. Native in-game features are not available across the whole range. See [compatibility](docs/compatibility.md).
 
-### Account setup
-Register a public Microsoft desktop application with personal account support and loopback redirect `http://127.0.0.1/callback` and obtain Minecraft API access. Set its approved ID in config/project.json. Never reuse another launcher's application identity. Minecraft Java ownership required. Tokens are encrypted using the OS credential facility, if available; otherwise sessions are memory-only. No password is collected.
+## Migration status
+The native launcher is a new source preview, not a fully tested release. Microsoft app approval is still unresolved. Native clip capture/trimming, cosmetic service launcher integration, full game-version ports and migration of Electron user data remain outstanding. The optional private service in service/ still uses Node independently; it is not part of the launcher installer. The old Electron launcher is retained in Git history, not in the active source tree.
 
-### Project owner
-**FluffySharky — Project Owner.** Configure the verified Minecraft UUID in config/project.json to associate the owner badge with an authenticated account. A local badge is not a remote authorization mechanism. Future administrative permissions require a verified service.
+## Build
+Install .NET 8 SDK, JDK 21, Gradle 8.8 and Inno Setup 6. Run `build-windows.cmd` or `build-windows.cmd --all` for all three game modules. See [BUILDING.md](BUILDING.md). No GitHub Actions subscription needed.
 
-[Non-commercial source license](LICENSE): free use and modification with attribution; no commercial resale. Not OSI open source. Third-party licenses remain intact. Unofficial project, not affiliated with Mojang or the other clients. Minecraft is not distributed in this repository.
+The output is `dist/Vexo-Client-Setup-0.7.0.exe`. Build and test locally before publishing. The installer is unsigned.
 
-
-## Vexo 0.4 — desktop redesign
-A compact launcher navigation rail, real skin texture preview with mouse rotation, native Windows titlebar controls, startup animation, and automatic GitHub Releases updates. Microsoft sign-in is mandatory for play. The public application identifier is developer configuration, not a player setting. Fabric and Forge remain launcher targets; custom Vexo in-game features currently target Fabric 1.21.1. No cheat features are included. Release update delivery and Windows UI still require end-to-end testing.
-
-Optional permanent online setup: `build-online-setup.cmd` creates a Windows bootstrapper that downloads the latest public stable installer and checks its SHA-256 before opening it. See [BUILDING.md](BUILDING.md).
-
-## Vexo 0.5 — cosmetics and compatibility
-Launcher Wardrobe includes a 64×32 cape editor, custom PNG import, presets, crown and emote selection. Fabric 1.21.1 adds local crown geometry and timed Wave/Cheer/Dance animations. The separate optional Forge 1.21.1 HUD module is a source preview. Launcher selection covers release versions 1.13–26.3 and prevents incompatible Vexo JAR installation; not all versions have client adapters yet. See [Compatibility](docs/compatibility.md). All new game-side rendering is compile/runtime unverified until built on your PC.
-
-
-## Build 0.6.0
-Run `build-windows.cmd --all` to attempt the Fabric 1.21.1, Fabric 1.20.1 and Forge 1.21.1 builds and package the launcher. Each optional module can also be built separately. See [build instructions](BUILDING.md), [compatibility](docs/compatibility.md) and [private cosmetic service](docs/cosmetic-service.md).
+[License](LICENSE): noncommercial source-available with attribution; not OSI-approved open source. Third-party dependencies retain their licenses. Minecraft is not included in the repository. Unofficial project, not affiliated with Mojang or the other clients.
