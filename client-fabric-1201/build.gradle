@@ -1,0 +1,13 @@
+plugins { id 'fabric-loom' version '1.7.4' }
+version = '0.6.0'
+group = 'dev.vexo'
+base { archivesName = 'vexo-fabric-1201' }
+repositories { mavenCentral() }
+dependencies {
+ minecraft 'com.mojang:minecraft:1.20.1'
+ mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+ modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+ modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.release = 17; options.encoding = 'UTF-8' }

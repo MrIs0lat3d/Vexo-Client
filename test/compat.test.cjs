@@ -3,3 +3,4 @@ test('version boundaries and numeric sorting',()=>{for(const v of ['1.13','1.13.
 test('loader gates',()=>{assert.equal(c.loaderAllowed('1.13.2','fabric'),false);assert.equal(c.loaderAllowed('1.13.2','forge'),true);assert.equal(c.loaderAllowed('26.3','fabric'),true);assert.equal(c.loaderAllowed('1.20.1','neoforge'),false);});
 test('never install a mismatched client module',()=>{assert.equal(c.moduleFile('1.21.1','forge'),'vexo-forge-1.21.1.jar');assert.equal(c.moduleFile('1.21.1','fabric'),'vexo-ingame-1.21.1.jar');assert.equal(c.moduleFile('26.3','fabric'),null);});
 test('java version parser',()=>{assert.equal(c.javaMajor('openjdk version "25.0.5"'),25);assert.equal(c.javaMajor('java version "1.8.0_412"'),8);assert.equal(c.javaMajor('openjdk version "21.0.13"'),21);});
+test('legacy HUD adapter routing',()=>{assert.equal(c.moduleFile('1.20.1','fabric'),'vexo-fabric-1.20.1.jar');assert.equal(c.moduleFile('1.20.1','forge'),null);});
