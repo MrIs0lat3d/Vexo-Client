@@ -13,7 +13,7 @@ The Electron desktop application has been replaced by C# and WPF (.NET 8). The l
 - Microsoft account required to launch Minecraft. The developer still needs an authorized application ID in config/project.json. No password collection or paid Vexo subscription.
 - Native instance management; CmlLib-based Minecraft, Fabric, Forge and NeoForge installation, and Quilt loader metadata.
 - Modrinth search, compatible mod/resource pack/shader installation and local imports.
-- Cape Studio with 64 x 32 drawing, erasing, fill, undo and PNG import. Per-instance cosmetic choices.
+- Cosmetics, Cape Studio and HUD editing belong to the game-side Vexo Studio module, not the launcher.
 - Native update checking and checksum-verified installer downloads from stable GitHub releases.
 - Windows x64 self-contained .NET publish and Inno Setup installer with normal shortcuts and uninstallation.
 
