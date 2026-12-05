@@ -27,7 +27,7 @@ public final class VexoClient implements ClientModInitializer {
             if(c.player!=null&&!c.options.hudHidden&&!(c.currentScreen instanceof VexoScreen)&&!(c.currentScreen instanceof CapeBuilderScreen))drawHud(ctx,false);
         });
         ScreenEvents.AFTER_INIT.register((c,screen,w,h)->{
-            if(screen instanceof TitleScreen || screen instanceof GameMenuScreen)Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Vexo Studio"),b->c.setScreen(new VexoScreen(screen))).dimensions(8,8,105,20).build());
+            if(screen instanceof TitleScreen || screen instanceof GameMenuScreen)Screens.getButtons(screen).add(new VexoButton(8,8,105,20,Text.literal("Vexo Studio"),b->c.setScreen(new VexoScreen(screen))));
         });
     }
     static String value(String id,boolean preview){

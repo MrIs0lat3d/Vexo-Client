@@ -39,6 +39,7 @@ app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())w
 async function boot(){
  Menu.setApplicationMenu(null);
  root=path.join(app.getPath('userData'),'vexo-data');await fs.mkdir(root,{recursive:true});try{state={...defaults,...JSON.parse(await fs.readFile(path.join(root,'state.json'),'utf8'))};}catch(e){if(e.code!=='ENOENT'){await fs.copyFile(path.join(root,'state.json'),path.join(root,'state-recovery-'+Date.now()+'.json')).catch(()=>{});}state=structuredClone(defaults);}
+ if(project.microsoftClientId)state.clientId=project.microsoftClientId;
  win=new BrowserWindow({width:1330,height:820,minWidth:960,minHeight:650,show:false,backgroundColor:'#111319',title:'Vexo Client',titleBarStyle:'hidden',titleBarOverlay:{color:'#16191f',symbolColor:'#c9cbd2',height:37},webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  win.once('ready-to-show',()=>win.show());
  win.webContents.on('did-fail-load',(_e,code,description)=>{if(code!==-3){win.show();dialog.showErrorBox('Vexo Client startup','Launcher UI could not load: '+description);}});

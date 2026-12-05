@@ -11,7 +11,7 @@ public final class VexoScreen extends Screen {
     private boolean layout=false;
     private boolean cosmetics=false;
     public VexoScreen(Screen parent){super(Text.literal("Vexo Studio"));this.parent=parent;}
-    private ButtonWidget button(String t,int x,int y,int w,Runnable r){return addDrawableChild(ButtonWidget.builder(Text.literal(t),b->r.run()).dimensions(x,y,w,20).build());}
+    private ButtonWidget button(String t,int x,int y,int w,Runnable r){return addDrawableChild(new VexoButton(x,y,w,20,Text.literal(t),b->r.run()));}
     @Override protected void init(){
         int cx=width/2-110;
         if(cosmetics&&!layout){

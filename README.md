@@ -34,3 +34,5 @@ Register a public Microsoft desktop application with personal account support an
 
 ## Vexo 0.4 — desktop redesign
 A compact launcher navigation rail, real skin texture preview with mouse rotation, native Windows titlebar controls, startup animation, and automatic GitHub Releases updates. Microsoft sign-in is mandatory for play. The public application identifier is developer configuration, not a player setting. Fabric and Forge remain launcher targets; custom Vexo in-game features currently target Fabric 1.21.1. No cheat features are included. Release update delivery and Windows UI still require end-to-end testing.
+
+Optional permanent online setup: `build-online-setup.cmd` creates a Windows bootstrapper that downloads the latest public stable installer and checks its SHA-256 before opening it. See [BUILDING.md](BUILDING.md).
