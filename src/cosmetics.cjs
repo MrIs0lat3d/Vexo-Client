@@ -1,0 +1,10 @@
+const fs=require('node:fs/promises'),path=require('node:path');
+const CAPES=['none','ember','midnight','solar','custom'];
+const ACCESSORIES=['none','ember-crown','midnight-crown','solar-crown'];
+const EMOTES=['wave','cheer','dance'];
+function clean(v={}){return {cape:CAPES.includes(v.cape)?v.cape:'none',accessory:ACCESSORIES.includes(v.accessory)?v.accessory:'none',emote:EMOTES.includes(v.emote)?v.emote:'wave'};}
+function pngBytes(value){if(typeof value!=='string'||value.length>24000||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value))throw Error('Expected a 64 x 32 PNG image');const b=Buffer.from(value.split(',')[1],'base64');if(b.length<33||!b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||b.toString('ascii',12,16)!=='IHDR'||b.readUInt32BE(16)!==64||b.readUInt32BE(20)!==32)throw Error('Expected a 64 x 32 PNG image');return b;}
+async function writeAtomic(file,data){await fs.mkdir(path.dirname(file),{recursive:true});const tmp=file+'.tmp';await fs.writeFile(tmp,data);await fs.rename(tmp,file);}
+async function equip(root,choice,png){const v=clean(choice);if(v.cape==='custom'){if(png)await writeAtomic(path.join(root,'vexo-capes','custom.png'),pngBytes(png));else await fs.access(path.join(root,'vexo-capes','custom.png'));}const file=path.join(root,'vexo.json');let previous={};try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('Cannot read existing Vexo settings.');}await writeAtomic(file,JSON.stringify({...previous,...v},null,2));return v;}
+async function read(root){let v={};try{v=JSON.parse(await fs.readFile(path.join(root,'vexo.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('Cannot read existing Vexo settings.');}let png=null;try{const bytes=await fs.readFile(path.join(root,'vexo-capes','custom.png'));if(bytes.length<=18000)png='data:image/png;base64,'+bytes.toString('base64');}catch(e){if(e.code!=='ENOENT')throw e;}return {...clean(v),png};}
+module.exports={CAPES,ACCESSORIES,EMOTES,clean,pngBytes,equip,read};

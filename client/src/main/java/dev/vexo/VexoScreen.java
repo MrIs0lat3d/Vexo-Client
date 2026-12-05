@@ -19,7 +19,10 @@ public final class VexoScreen extends Screen {
             button("Cosmetics",cx+112,55,108,()->{});
             button("Cape: "+VexoClient.config.cape,cx,94,220,()->{String[] a={"none","ember","midnight","solar","custom"};int n=java.util.Arrays.asList(a).indexOf(VexoClient.config.cape);VexoClient.config.cape=a[(n+1)%a.length];clearAndInit();});
             button("Cape builder / Import",cx,120,220,()->{VexoClient.config.save();client.setScreen(new CapeBuilderScreen(this));});
-            button("Save & close",cx,150,220,this::close);return;
+            button("Crown: "+VexoClient.config.accessory.replace("-crown",""),cx,146,220,()->{String[] a={"none","ember-crown","midnight-crown","solar-crown"};int n=java.util.Arrays.asList(a).indexOf(VexoClient.config.accessory);VexoClient.config.accessory=a[(n+1)%a.length];clearAndInit();});
+            button("Emote: "+VexoClient.config.emote,cx,171,108,()->{String[] a={"wave","cheer","dance"};int n=java.util.Arrays.asList(a).indexOf(VexoClient.config.emote);VexoClient.config.emote=a[(n+1)%a.length];clearAndInit();});
+            button("Play emote",cx+112,171,108,()->{if(client.player!=null){VexoClient.config.save();client.setScreen(null);Emotes.play(VexoClient.config.emote);}});
+            button("Save & close",cx,198,220,this::close);return;
         }
         if(layout){button("Done editing",width-110,5,104,()->{layout=false;clearAndInit();});return;}
         button("Modules",cx,55,108,()->{});

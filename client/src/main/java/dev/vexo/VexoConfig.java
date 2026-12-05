@@ -11,6 +11,8 @@ public final class VexoConfig {
     public static final String[] IDS={"FPS","Coordinates","Keystrokes","Ping","Session","Brand"};
     public Map<String, Widget> widgets=new LinkedHashMap<>();
     public String cape="none";
+    public String accessory="none";
+    public String emote="wave";
     public int accent=0xFFFF7C1D;
     public boolean compact=false;
     public static class Widget {
@@ -26,6 +28,8 @@ public final class VexoConfig {
         if(c.widgets==null)c.widgets=new LinkedHashMap<>();
         for(int i=0;i<IDS.length;i++)if(c.widgets.get(IDS[i])==null)c.widgets.put(IDS[i],new Widget(8,8+24*i));
         if(!Set.of("none","ember","midnight","solar","custom").contains(c.cape==null?"":c.cape))c.cape="none";
+        if(!Set.of("none","ember-crown","midnight-crown","solar-crown").contains(c.accessory==null?"":c.accessory))c.accessory="none";
+        if(!dev.vexo.common.EmotePose.valid(c.emote))c.emote="wave";
         c.accent|=0xff000000;
         return c;
     }

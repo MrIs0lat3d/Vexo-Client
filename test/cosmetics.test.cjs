@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),c=require('../src/cosmetics.cjs'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+test('invalid cosmetic IDs are not paths',()=>assert.deepEqual(c.clean({cape:'../x',accessory:'bad',emote:'bad'}),{cape:'none',accessory:'none',emote:'wave'}));
+test('rejects invalid cape image',()=>assert.throws(()=>c.pngBytes('data:image/png;base64,AAAA')));
+test('cosmetics preserve HUD configuration',async()=>{const p=await fs.mkdtemp(path.join(os.tmpdir(),'vexo-test-'));try{await fs.writeFile(path.join(p,'vexo.json'),JSON.stringify({widgets:{FPS:{enabled:false}}}));await c.equip(p,{cape:'solar',accessory:'ember-crown',emote:'dance'});const x=JSON.parse(await fs.readFile(path.join(p,'vexo.json'),'utf8'));assert.equal(x.widgets.FPS.enabled,false);assert.equal(x.cape,'solar');assert.equal((await c.read(p)).emote,'dance');}finally{await fs.rm(p,{recursive:true,force:true});}});

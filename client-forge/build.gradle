@@ -1,0 +1,22 @@
+plugins {
+ id 'java'
+ id 'net.minecraftforge.gradle' version '6.0.52'
+}
+version = '0.5.0'
+group = 'dev.vexo'
+base { archivesName = 'vexo-forge' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+minecraft {
+ mappings channel: 'official', version: '1.21.1'
+ runs {
+  client {
+   workingDirectory project.file('run')
+   mods { vexo { source sourceSets.main } }
+  }
+ }
+}
+repositories { mavenCentral() }
+dependencies { minecraft 'net.minecraftforge:forge:1.21.1-52.1.6' }
+sourceSets.main.java.srcDir('../client-common/src/main/java')
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar.finalizedBy('reobfJar')

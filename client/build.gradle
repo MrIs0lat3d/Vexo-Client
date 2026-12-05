@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.7.4' }
-version = '0.4.0'
+version = '0.5.0'
 group = 'dev.vexo'
 base { archivesName = 'vexo-ingame' }
 repositories { mavenCentral() }
@@ -38,5 +38,21 @@ tasks.register('generateCapes') {
         }
     }
 }
+sourceSets.main.java.srcDir('../client-common/src/main/java')
 sourceSets.main.resources.srcDir(generated)
+tasks.register('generateAccessoryTextures') {
+    outputs.dir(layout.buildDirectory.dir('generated/vexo-accessories'))
+    doLast {
+        def dir = layout.buildDirectory.dir('generated/vexo-accessories/assets/vexo/textures/accessories').get().asFile
+        dir.mkdirs()
+        def image = new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def g = image.createGraphics()
+        g.color = java.awt.Color.WHITE
+        g.fillRect(0,0,64,32)
+        g.dispose()
+        javax.imageio.ImageIO.write(image,'png',new File(dir,'crown.png'))
+    }
+}
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/vexo-accessories'))
+tasks.named('processResources') { dependsOn 'generateAccessoryTextures' }
 tasks.named('processResources') { dependsOn 'generateCapes' }

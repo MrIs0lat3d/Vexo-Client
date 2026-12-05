@@ -1,0 +1,23 @@
+(function(){
+const el=(tag,attrs={},...children)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else n[k]=v;}for(const x of children)if(x!=null)n.append(x);return n;};
+window.vexoWardrobe=(i,api)=>{
+ const box=el('section',{class:'panel wardrobe-editor'});if(!i){box.append(el('p',{},'Create an instance to configure its cosmetics.'));return box;}
+ const msg=el('p',{class:'muted'},'Loading instance cosmetics…'),canvas=el('canvas',{width:64,height:32,class:'cape-canvas'}),ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
+ const cape=el('select'),accessory=el('select'),emote=el('select'),color=el('input',{type:'color',value:'#ff7c1d'}),file=el('input',{type:'file',accept:'image/png'}),history=[];let drawing=false,dirty=false,erase=false,loaded=false;
+ function select(s,values){for(const [value,label] of values)s.append(el('option',{value},label));}
+ select(cape,[['none','None'],['ember','Ember'],['midnight','Midnight'],['solar','Solar'],['custom','Custom PNG']]);
+ select(accessory,[['none','None'],['ember-crown','Ember crown'],['midnight-crown','Midnight crown'],['solar-crown','Solar crown']]);
+ select(emote,[['wave','Wave'],['cheer','Cheer'],['dance','Dance']]);
+ function backup(){history.push(ctx.getImageData(0,0,64,32));if(history.length>25)history.shift();}
+ function point(e){const r=canvas.getBoundingClientRect();return [Math.floor((e.clientX-r.left)*64/r.width),Math.floor((e.clientY-r.top)*32/r.height)];}
+ let previous=null;function draw(e){const [x,y]=point(e);if(x<0||x>=64||y<0||y>=32){previous=null;return;}const [a,b]=previous||[x,y],n=Math.max(Math.abs(x-a),Math.abs(y-b),1);ctx.fillStyle=color.value;for(let j=0;j<=n;j++){const px=Math.round(a+(x-a)*j/n),py=Math.round(b+(y-b)*j/n);if(erase)ctx.clearRect(px,py,1,1);else ctx.fillRect(px,py,1,1);}previous=[x,y];dirty=true;cape.value='custom';}
+ canvas.onpointerdown=e=>{if(!loaded)return;e.preventDefault();backup();drawing=true;previous=null;canvas.setPointerCapture(e.pointerId);draw(e);};canvas.onpointermove=e=>{if(drawing)draw(e);};canvas.onpointerup=canvas.onpointercancel=()=>{drawing=false;previous=null;};
+ const button=(label,fn)=>el('button',{onclick:fn},label);const tools=el('div',{class:'bar'},color,button('Pencil',()=>{erase=false;msg.textContent='Pencil selected.';}),button('Eraser',()=>{erase=true;msg.textContent='Eraser selected.';}),button('Undo',()=>{if(history.length){ctx.putImageData(history.pop(),0,0);dirty=true;cape.value='custom';}}),button('Fill',()=>{backup();ctx.fillStyle=color.value;ctx.fillRect(0,0,64,32);dirty=true;cape.value='custom';}),button('Clear',()=>{backup();ctx.clearRect(0,0,64,32);dirty=true;cape.value='custom';}));
+ function image(url){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Invalid PNG'));im.src=url;});}
+ file.onchange=async()=>{try{const f=file.files[0];if(!f||f.size>2000000)throw Error('Select a PNG under 2 MB');const reader=new FileReader();const data=await new Promise((res,rej)=>{reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(f);});const im=await image(data);if(im.width!==64||im.height!==32)throw Error('Cape must be 64 x 32 pixels');backup();ctx.clearRect(0,0,64,32);ctx.drawImage(im,0,0);dirty=true;cape.value='custom';msg.textContent='Imported. Save to equip.';}catch(e){msg.textContent=e.message;}};
+ const save=button('Save cosmetics',async()=>{save.disabled=true;try{await api['cosmetics-save'](i.id,{cape:cape.value,accessory:accessory.value,emote:emote.value},cape.value==='custom'&&dirty?canvas.toDataURL('image/png'):null);dirty=false;msg.textContent='Saved for '+i.name+'. Start Minecraft to apply.';}catch(e){msg.textContent=e.message;}finally{save.disabled=false;}});save.className='primary';save.disabled=true;
+ box.append(el('h2',{},'Cape Studio'),el('p',{class:'muted'},'64 × 32 cape texture • paint, import and equip locally'),canvas,tools,file,el('div',{class:'bar'},el('label',{},'Cape',cape),el('label',{},'Accessory',accessory),el('label',{},'Favorite emote',emote)),save,msg);
+ Promise.all([api['cosmetics-read'](i.id),api.compatibility(i.id)]).then(async([data,c])=>{cape.value=data.cape;accessory.value=data.accessory;emote.value=data.emote;if(data.png){const im=await image(data.png);ctx.drawImage(im,0,0);}else{ctx.fillStyle='#410a20';ctx.fillRect(0,0,22,17);}loaded=true;save.disabled=false;msg.textContent=c.bundled?'Vexo module bundled. Local cosmetics only.':'Saved designs can be edited here; this version has no bundled cosmetic renderer.';}).catch(e=>{msg.textContent=e.message;});
+ return box;
+};
+})();

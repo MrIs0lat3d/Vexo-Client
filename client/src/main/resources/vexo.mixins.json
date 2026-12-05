@@ -5,7 +5,8 @@
   "client": [
     "LocalCapeMixin",
     "SplashMixin",
-    "TitleMixin"
+    "TitleMixin",
+    "PlayerEmoteMixin"
   ],
   "injectors": {
     "defaultRequire": 1

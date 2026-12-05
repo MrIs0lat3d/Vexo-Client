@@ -19,7 +19,11 @@ public final class VexoClient implements ClientModInitializer {
     private static long joined=0;
     @Override public void onInitializeClient(){
         config=VexoConfig.load();
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type,renderer,helper,context)->{
+            if(renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player)helper.register(new CrownFeature(player));
+        });
         ClientTickEvents.END_CLIENT_TICK.register(c->{
+            Emotes.tick();
             if(c.world==null)joined=0;else if(joined==0)joined=System.currentTimeMillis();
         });
         HudRenderCallback.EVENT.register((ctx,tick)->{
