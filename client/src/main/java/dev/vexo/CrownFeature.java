@@ -25,8 +25,8 @@ public final class CrownFeature extends FeatureRenderer<AbstractClientPlayerEnti
         crown=TexturedModelData.of(data,64,32).createModel().getChild("crown");
     }
     @Override public void render(MatrixStack matrices,VertexConsumerProvider vertices,int light,AbstractClientPlayerEntity player,float a,float b,float tick,float age,float yaw,float pitch){
-        if(VexoClient.config==null||player!=MinecraftClient.getInstance().player||player.isInvisible())return;
-        int color=switch(VexoClient.config.accessory){case "ember-crown"->0xFFFF7C1D;case "midnight-crown"->0xFFA191FF;case "solar-crown"->0xFFFFD069;default->0;};
+        if(VexoClient.config==null||player.isInvisible())return;
+        int color=switch(player==MinecraftClient.getInstance().player?VexoClient.config.accessory:VexoNetwork.accessory(player)){case "ember-crown"->0xFFFF7C1D;case "midnight-crown"->0xFFA191FF;case "solar-crown"->0xFFFFD069;default->0;};
         if(color==0)return;
         matrices.push();
         getContextModel().head.rotate(matrices);

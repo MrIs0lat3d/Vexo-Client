@@ -6,7 +6,8 @@
     "LocalCapeMixin",
     "SplashMixin",
     "TitleMixin",
-    "PlayerEmoteMixin"
+    "PlayerEmoteMixin",
+    "BadgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
