@@ -142,10 +142,10 @@ public partial class MainWindow:Window
     FrameworkElement Servers(){
         var p=Stack(Text("Minecraft servers",24,true,new Thickness(0,0,0,8)),Text("Discover featured servers or add your own bookmarks.",13,muted:true));
         var featured=new UniformGrid{Columns=3};var bookmarks=new StackPanel();var host=Input("",280);var status=Text("Loading player counts…",12,muted:true);
+        bool loading=false;
         p.Children.Add(Row(Text("Featured servers",18,true),Button("Refresh",()=>_ = LoadFeatured())));p.Children.Add(status);p.Children.Add(featured);
         p.Children.Add(Row(Text("Your bookmarks",18,true),host,Button("Add server",()=>{string address=host.Text.Trim().ToLowerInvariant();if(!System.Text.RegularExpressions.Regex.IsMatch(address,@"^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$")){SetStatus("Enter a valid server address.");return;}if(!settings.Servers.Contains(address))settings.Servers.Add(address);Store.Save(settings);host.Clear();RefreshBookmarks();},true)));p.Children.Add(bookmarks);
         void RefreshBookmarks(){bookmarks.Children.Clear();foreach(var s in settings.Servers)bookmarks.Children.Add(CompactCard(TileIcon("M3 4 H21 V10 H3 Z M3 14 H21 V20 H3 Z"),Stack(Text(s,15,true),Text("Saved server",12,muted:true)),Row(Button("Copy IP",()=>Clipboard.SetText(s)),Button("Remove",()=>{settings.Servers.Remove(s);Store.Save(settings);RefreshBookmarks();}))));if(bookmarks.Children.Count==0)bookmarks.Children.Add(Text("No bookmarked servers yet.",12,muted:true));}
-        bool loading=false;
         async Task LoadFeatured(){if(loading)return;loading=true;try{
             status.Text="Loading live status…";
             var servers=await ServerDirectory.Load(lifetime.Token);
