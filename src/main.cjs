@@ -1,8 +1,8 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,Menu}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
-const updates=require('./updates.cjs'),compat=require('./compat.cjs'),cosmetics=require('./cosmetics.cjs');
+const updates=require('./updates.cjs'),compat=require('./compat.cjs'),cosmetics=require('./cosmetics.cjs'),runtime=require('./runtime.cjs'),performance=require('./performance.cjs'),curseforge=require('./curseforge.cjs');
 let win,root,state,session=null,logging=false,restoring=true;const running=new Set();
 const manifest='https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
-const defaults={instances:[],servers:[],accent:'#ff7c1d',java:'java',ram:4096,render:12,simulation:8,clientId:project.microsoftClientId,autoRotate:true};
+const defaults={instances:[],servers:[],accent:'#ff7c1d',java:'auto',ram:4096,render:12,simulation:8,clientId:project.microsoftClientId,autoRotate:true};
 async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 function snapshot(){const p=session?.profile;return {...state,restoring,version:app.getVersion(),update:updates.state(),authConfigured:!!state.clientId,memory:Math.floor(os.totalmem()/1048576),cpu:os.cpus()[0]?.model,profile:p?{...p,role:project.owner.uuid&&p.id.replace(/-/g,'')===project.owner.uuid.replace(/-/g,'')?project.owner.role:null}:null,owner:project.owner};}
 async function save(){const temp=path.join(root,crypto.randomUUID()+'.tmp');await fs.writeFile(temp,JSON.stringify(state,null,2));await fs.rename(temp,path.join(root,'state.json'));}
@@ -18,12 +18,12 @@ async function launch(id){const i=get(id);writable(i);running.add(id);let starte
  if(!session)throw Error('Sign in with Microsoft first. Minecraft Java ownership is required.');
  const core=require('@xmcl/core'),installer=require('@xmcl/installer'),location=dir(i);
  const m=await json(manifest),v=m.versions.find(x=>x.id===i.version);if(!v)throw Error('Version missing from manifest');
- const metadata=await json(v.url);await compat.checkJava(state.java,metadata.javaVersion?.majorVersion);if(!compat.loaderAllowed(i.version,i.loader))throw Error('This loader does not support this Minecraft version.');
+ const metadata=await json(v.url);const java=await runtime.select(root,state.java,metadata.javaVersion?.majorVersion||8,t=>send('status',t));if(!compat.loaderAllowed(i.version,i.loader))throw Error('This loader does not support this Minecraft version.');
  send('status','Installing Minecraft…');await installer.install(v,location);
  let version=i.version;
  if(i.loader==='fabric'||i.loader==='quilt'){const base=i.loader==='fabric'?'https://meta.fabricmc.net/v2':'https://meta.quiltmc.org/v3';const rows=await json(base+'/versions/loader/'+encodeURIComponent(i.version));const e=i.loaderVersion?rows.find(x=>x.loader.version===i.loaderVersion):rows.find(x=>x.loader.stable)||rows[0];if(!e)throw Error('No compatible loader');const p=await json(base+'/versions/loader/'+encodeURIComponent(i.version)+'/'+encodeURIComponent(e.loader.version)+'/profile/json');version=catalog.segment(p.id);const folder=path.join(location,'versions',version);await fs.mkdir(folder,{recursive:true});await fs.writeFile(path.join(folder,version+'.json'),JSON.stringify(p));}
- if(i.loader==='forge'){let v=i.loaderVersion;if(!v){const p=await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json');v=p.promos[i.version+'-recommended']||p.promos[i.version+'-latest'];}if(!v)throw Error('No Forge version; specify a compatible loader version');version=await installer.installForge({version:v,mcversion:i.version},location,{java:state.java});}
- if(i.loader==='neoforge'){if(!i.loaderVersion)throw Error('Specify a compatible NeoForge version');version=await installer.installNeoForged('neoforge',i.loaderVersion,location,{java:state.java});}
+ if(i.loader==='forge'){let v=i.loaderVersion;if(!v){const p=await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json');v=p.promos[i.version+'-recommended']||p.promos[i.version+'-latest'];}if(!v)throw Error('No Forge version; specify a compatible loader version');version=await installer.installForge({version:v,mcversion:i.version},location,{java:java});}
+ if(i.loader==='neoforge'){if(!i.loaderVersion)throw Error('Specify a compatible NeoForge version');version=await installer.installNeoForged('neoforge',i.loaderVersion,location,{java:java});}
  if(version!==i.version)await installer.installDependencies(await core.Version.parse(location,version),{});
  if(!session||session.expires<Date.now()+60000)throw Error('Session expired during install. Try again.');
  const options=path.join(location,'options.txt');let lines=[];try{lines=(await fs.readFile(options,'utf8')).split(/\r?\n/);}catch(e){if(e.code!=='ENOENT')throw e;}const values={renderDistance:state.render,simulationDistance:state.simulation};lines=lines.filter(x=>x&&!Object.keys(values).some(k=>x.startsWith(k+':')));for(const [k,v] of Object.entries(values))lines.push(k+':'+v);await fs.writeFile(options,lines.join('\n')+'\n');
@@ -34,7 +34,7 @@ async function launch(id){const i=get(id);writable(i);running.add(id);let starte
  if(available){if(i.loader==='fabric')await catalog.install(i,'mod','P7dR8mSH',location);const d=path.join(location,'mods');await fs.mkdir(d,{recursive:true});await fs.copyFile(bundled,path.join(d,module));}
  else send('status','Vexo module not bundled; launching base '+i.loader+' instance.');
  }
- send('status','Launching '+i.name+'…');const start=Date.now();const p=await core.launch({gamePath:location,resourcePath:location,javaPath:state.java,version,gameProfile:{id:session.profile.id,name:session.profile.name},accessToken:session.accessToken,maxMemory:state.ram,minMemory:512,launcherName:'Vexo Client'});started=true;p.stdout?.resume();p.stderr?.resume();p.once('error',()=>{running.delete(id);send('status','Minecraft failed to start.');});p.once('exit',async code=>{running.delete(id);i.seconds+=Math.round((Date.now()-start)/1000);await save().catch(()=>{});send('changed',snapshot());send('status','Minecraft exited ('+code+')');});return 'Minecraft process started';
+ send('status','Launching '+i.name+'…');const start=Date.now();const p=await core.launch({gamePath:location,resourcePath:location,javaPath:java,version,gameProfile:{id:session.profile.id,name:session.profile.name},accessToken:session.accessToken,maxMemory:state.ram,minMemory:512,launcherName:'Vexo Client'});started=true;p.stdout?.resume();p.stderr?.resume();p.once('error',()=>{running.delete(id);send('status','Minecraft failed to start.');});p.once('exit',async code=>{running.delete(id);i.seconds+=Math.round((Date.now()-start)/1000);await save().catch(()=>{});send('changed',snapshot());send('status','Minecraft exited ('+code+')');});return 'Minecraft process started';
  }finally{if(!started)running.delete(id);}
 }
 const locked=app.requestSingleInstanceLock();
@@ -43,6 +43,7 @@ app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())w
 async function boot(){
  Menu.setApplicationMenu(null);
  root=path.join(app.getPath('userData'),'vexo-data');await fs.mkdir(root,{recursive:true});try{state={...defaults,...JSON.parse(await fs.readFile(path.join(root,'state.json'),'utf8'))};}catch(e){if(e.code!=='ENOENT'){await fs.copyFile(path.join(root,'state.json'),path.join(root,'state-recovery-'+Date.now()+'.json')).catch(()=>{});}state=structuredClone(defaults);}
+ if(state.java==='java')state.java='auto';
  if(project.microsoftClientId)state.clientId=project.microsoftClientId;
  win=new BrowserWindow({width:1330,height:820,minWidth:960,minHeight:650,show:false,backgroundColor:'#111319',title:'Vexo Client',titleBarStyle:'hidden',titleBarOverlay:{color:'#16191f',symbolColor:'#c9cbd2',height:37},webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  win.once('ready-to-show',()=>win.show());
@@ -50,6 +51,11 @@ async function boot(){
  win.webContents.on('render-process-gone',(_e,details)=>{dialog.showErrorBox('Vexo Client','Renderer stopped: '+details.reason);});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
  handle('state',snapshot);
+ handle('preset-plan',(id,p)=>performance.plan(get(id),p));
+ handle('preset-install',async(id,p)=>{const i=get(id);writable(i);return performance.install(i,p,dir(i));});
+ handle('curseforge-search',(id,t,q)=>curseforge.search(get(id),t,q));
+ handle('curseforge-install',(id,t,p)=>{const i=get(id);writable(i);return curseforge.install(i,t,p,dir(i));});
+ handle('open-curseforge',()=>shell.openExternal('https://www.curseforge.com/minecraft'));
  handle('compatibility',async id=>{const i=get(id),module=compat.moduleFile(i.version,i.loader);let bundled=false;if(module)try{await fs.access(path.join(__dirname,'../assets/client',module));bundled=true;}catch{}return {module,bundled,allowed:compat.loaderAllowed(i.version,i.loader)};});
  handle('cosmetics-read',async id=>cosmetics.read(path.join(dir(get(id)),'config')));
  handle('cosmetics-save',async(id,v,png)=>{const i=get(id);writable(i);return cosmetics.equip(path.join(dir(i),'config'),v,png);});
