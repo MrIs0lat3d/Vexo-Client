@@ -7,6 +7,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.Json;
 namespace Vexo;
 public sealed record GameAccount(string Name,string Uuid,string Token,string Xuid,string? Skin,bool Slim,DateTimeOffset Expires,string Refresh);
 public sealed class AccountService
@@ -18,8 +19,8 @@ public sealed class AccountService
     static string B64(byte[] b)=>Convert.ToBase64String(b).TrimEnd('=').Replace('+','-').Replace('/','_');
     static async Task<JsonObject> Post(string url,HttpContent content,CancellationToken ct){using var r=await Http.PostAsync(url,content,ct);if(!r.IsSuccessStatusCode)throw new InvalidOperationException("Authentication failed ("+(int)r.StatusCode+"). Check account permissions and application approval.");return (await r.Content.ReadFromJsonAsync<JsonObject>(cancellationToken:ct))!;}
     async Task<GameAccount> Exchange(JsonObject token,string fallback,CancellationToken ct){
-        var x=await Post("https://user.auth.xboxlive.com/user/authenticate",JsonContent.Create(new{Properties=new{AuthMethod="RPS",SiteName="user.auth.xboxlive.com",RpsTicket="d="+token["access_token"]!.GetValue<string>()},RelyingParty="http://auth.xboxlive.com",TokenType="JWT"}),ct);
-        var y=await Post("https://xsts.auth.xboxlive.com/xsts/authorize",JsonContent.Create(new{Properties=new{SandboxId="RETAIL",UserTokens=new[]{x["Token"]!.GetValue<string>()}},RelyingParty="rp://api.minecraftservices.com/",TokenType="JWT"}),ct);
+        var x=await Post("https://user.auth.xboxlive.com/user/authenticate",JsonContent.Create(new{Properties=new{AuthMethod="RPS",SiteName="user.auth.xboxlive.com",RpsTicket="d="+token["access_token"]!.GetValue<string>()},RelyingParty="http://auth.xboxlive.com",TokenType="JWT"},options:new JsonSerializerOptions()),ct);
+        var y=await Post("https://xsts.auth.xboxlive.com/xsts/authorize",JsonContent.Create(new{Properties=new{SandboxId="RETAIL",UserTokens=new[]{x["Token"]!.GetValue<string>()}},RelyingParty="rp://api.minecraftservices.com/",TokenType="JWT"},options:new JsonSerializerOptions()),ct);
         var claims=y["DisplayClaims"]!["xui"]![0]!;
         var m=await Post("https://api.minecraftservices.com/authentication/login_with_xbox",JsonContent.Create(new{identityToken="XBL3.0 x="+claims["uhs"]!.GetValue<string>()+";"+y["Token"]!.GetValue<string>()}),ct);
         string access=m["access_token"]!.GetValue<string>();
@@ -43,7 +44,7 @@ public sealed class AccountService
         Process.Start(new ProcessStartInfo(Auth+"authorize?"+Q(new(){{"client_id",ClientId},{"response_type","code"},{"redirect_uri",redirect},{"response_mode","query"},{"scope","XboxLive.signin offline_access"},{"state",state},{"code_challenge",B64(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))},{"code_challenge_method","S256"},{"prompt","select_account"}})){UseShellExecute=true});
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromMinutes(3));
         string? code=null;
-        while(code==null){var c=await server.GetContextAsync().WaitAsync(timeout.Token);bool valid=c.Request.QueryString["state"]==state;var msg=Encoding.UTF8.GetBytes(valid?"Return to Vexo Client. You may close this tab.":"Invalid request.");c.Response.StatusCode=valid?200:400;c.Response.ContentType="text/plain; charset=utf-8";c.Response.Headers["Cache-Control"]="no-store";await c.Response.OutputStream.WriteAsync(msg,timeout.Token);c.Response.Close();if(valid){code=c.Request.QueryString["code"]??throw new InvalidOperationException("Sign-in was cancelled.");}}
+        while(code==null){var c=await server.GetContextAsync().WaitAsync(timeout.Token);bool valid=c.Request.HttpMethod=="GET"&&c.Request.QueryString["state"]==state;var msg=Encoding.UTF8.GetBytes(valid?"Return to Vexo Client. You may close this tab.":"Invalid request.");c.Response.StatusCode=valid?200:400;c.Response.ContentType="text/plain; charset=utf-8";c.Response.Headers["Cache-Control"]="no-store";await c.Response.OutputStream.WriteAsync(msg,timeout.Token);c.Response.Close();if(valid){code=c.Request.QueryString["code"]??throw new InvalidOperationException("Sign-in was cancelled.");}}
         var token=await Post(Auth+"token",new FormUrlEncodedContent(new Dictionary<string,string>{{"client_id",ClientId},{"grant_type","authorization_code"},{"code",code},{"redirect_uri",redirect},{"code_verifier",verifier}}),timeout.Token);
         return await Exchange(token,"",timeout.Token);
     }

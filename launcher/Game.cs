@@ -1,7 +1,6 @@
 using CmlLib.Core;
 using CmlLib.Core.Auth;
 using CmlLib.Core.ProcessBuilder;
-using CmlLib.Core.ModLoaders.FabricMC;
 using CmlLib.Core.Installer.Forge;
 using CmlLib.Core.Installer.NeoForge;
 using System.Diagnostics;
@@ -27,9 +26,15 @@ public static class Game
         string version=i.Version;
         progress("Preparing "+i.Loader+" "+i.Version+"…");
         if(i.Loader=="fabric"){
-            if(Version.Parse(i.Version)<new Version(1,14))throw new InvalidOperationException("Fabric requires a supported game version.");
-            var fabric=new FabricInstaller(Http);
-            version=string.IsNullOrWhiteSpace(i.LoaderVersion)?await fabric.Install(i.Version,path):await fabric.Install(i.Version,i.LoaderVersion,path);
+            if(System.Version.Parse(i.Version)<new System.Version(1,14))throw new InvalidOperationException("Fabric requires a supported game version.");
+            var entries=(await Json("https://meta.fabricmc.net/v2/versions/loader/"+Uri.EscapeDataString(i.Version),ct)).AsArray();
+            var entry=string.IsNullOrWhiteSpace(i.LoaderVersion)?entries.FirstOrDefault(e=>e?["loader"]?["stable"]?.GetValue<bool>()==true)??entries.FirstOrDefault():entries.FirstOrDefault(e=>e?["loader"]?["version"]?.ToString()==i.LoaderVersion);
+            if(entry==null)throw new InvalidOperationException("No compatible Fabric loader.");
+            string lv=entry["loader"]!["version"]!.ToString();
+            var profile=await Json("https://meta.fabricmc.net/v2/versions/loader/"+Uri.EscapeDataString(i.Version)+"/"+Uri.EscapeDataString(lv)+"/profile/json",ct);
+            version=Catalog.SafeName(profile["id"]!.ToString());
+            Store.Write(Path.Combine(directory,"versions",version,version+".json"),profile.ToJsonString());
+            launcher=new MinecraftLauncher(path);
         }else if(i.Loader=="forge"){
             var forge=new ForgeInstaller(launcher);
             var options=new ForgeInstallOptions{CancellationToken=ct,JavaPath=settings.Java=="auto"?null:settings.Java};
@@ -46,6 +51,7 @@ public static class Game
             string lv=entry["loader"]!["version"]!.ToString();
             var profile=await Json("https://meta.quiltmc.org/v3/versions/loader/"+Uri.EscapeDataString(i.Version)+"/"+Uri.EscapeDataString(lv)+"/profile/json",ct);
             version=Catalog.SafeName(profile["id"]!.ToString());Store.Write(Path.Combine(directory,"versions",version,version+".json"),profile.ToJsonString());
+            launcher=new MinecraftLauncher(path);
         }else if(i.Loader!="vanilla")throw new InvalidOperationException("Unknown loader.");
         ct.ThrowIfCancellationRequested();
         progress("Downloading Minecraft files and Java…");
@@ -60,7 +66,7 @@ public static class Game
         var lines=File.Exists(opts)?File.ReadAllLines(opts).Where(l=>!l.StartsWith("renderDistance:")&&!l.StartsWith("simulationDistance:")).ToList():new List<string>();
         lines.Add("renderDistance:"+settings.Render);lines.Add("simulationDistance:"+settings.Simulation);Store.Write(opts,string.Join("\n",lines)+"\n");
         if(account.Expires<=DateTimeOffset.UtcNow.AddMinutes(1))throw new InvalidOperationException("Session expired during installation. Sign in again.");
-        var launch=new MLaunchOption{Session=new MSession{Username=account.Name,UUID=account.Uuid,AccessToken=account.Token},MaximumRamMb=settings.Ram,MinimumRamMb=512,GameLauncherName="Vexo Client",GameLauncherVersion="0.7.0",ClientId=clientId};
+        var launch=new MLaunchOption{Session=new MSession{Username=account.Name,UUID=account.Uuid,AccessToken=account.Token,Xuid=account.Xuid},MaximumRamMb=settings.Ram,MinimumRamMb=512,GameLauncherName="Vexo Client",GameLauncherVersion="0.7.0",ClientId=clientId};
         if(settings.Java!="auto")launch.JavaPath=settings.Java;
         var process=await launcher.BuildProcessAsync(version,launch);
         using(process){

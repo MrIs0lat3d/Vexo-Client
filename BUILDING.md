@@ -40,3 +40,5 @@ Build scripts automatically select JDK 21 and clear inherited Java option variab
 
 ## Known limitations
 Native UI rendering and .NET/Inno compilation still need Windows validation; the runtime installer library's newer Minecraft and Forge support needs real testing. The desktop clip recorder, multiplayer cosmetic handshake, all-version native in-game adapters, and full Forge parity are not yet ported.
+
+The launcher and setup embed the Vexo icon. Native Fabric and Quilt setup use official loader metadata. The Xbox requests preserve the required JSON field capitalization. These source-level corrections still require Windows compilation and login testing.
