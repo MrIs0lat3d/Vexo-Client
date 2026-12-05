@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,shell,Menu}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
+const {app,BrowserWindow,ipcMain,dialog,shell,Menu,desktopCapturer}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
 const updates=require('./updates.cjs'),compat=require('./compat.cjs'),cosmetics=require('./cosmetics.cjs'),runtime=require('./runtime.cjs'),performance=require('./performance.cjs'),curseforge=require('./curseforge.cjs');
 let win,root,state,session=null,logging=false,restoring=true;const running=new Set();
 const manifest='https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
@@ -51,6 +51,11 @@ async function boot(){
  win.webContents.on('render-process-gone',(_e,details)=>{dialog.showErrorBox('Vexo Client','Renderer stopped: '+details.reason);});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
  handle('state',snapshot);
+ let captureSource=null;
+ win.webContents.session.setDisplayMediaRequestHandler((req,cb)=>{const s=captureSource;captureSource=null;if(!s||!req.userGesture||req.frame!==win.webContents.mainFrame||Date.now()>s.until)return cb({});cb({video:s.source});});
+ handle('capture-list',async()=>{const sources=await desktopCapturer.getSources({types:['window'],thumbnailSize:{width:0,height:0}});return sources.filter(s=>/^Minecraft\b/i.test(s.name)).map(s=>({id:s.id,name:s.name}));});
+ handle('capture-select',async id=>{const sources=await desktopCapturer.getSources({types:['window'],thumbnailSize:{width:0,height:0}});const source=sources.find(s=>s.id===id&&/^Minecraft\b/i.test(s.name));if(!source)throw Error('Select a running Minecraft window.');captureSource={source,until:Date.now()+15000};return true;});
+ handle('clip-save',async bytes=>{if(!(bytes instanceof Uint8Array)||bytes.byteLength<4||bytes.byteLength>150000000||Buffer.from(bytes.subarray(0,4)).toString('hex')!=='1a45dfa3')throw Error('Expected a WebM clip under 150 MB.');const result=await dialog.showSaveDialog(win,{defaultPath:'Vexo-clip-'+Date.now()+'.webm',filters:[{name:'WebM video',extensions:['webm']}]});if(result.canceled)return 'Save cancelled';await fs.writeFile(result.filePath,Buffer.from(bytes));return 'Clip saved';});
  handle('preset-plan',(id,p)=>performance.plan(get(id),p));
  handle('preset-install',async(id,p)=>{const i=get(id);writable(i);return performance.install(i,p,dir(i));});
  handle('curseforge-search',(id,t,q)=>curseforge.search(get(id),t,q));
