@@ -35,3 +35,6 @@ Run `build-online-setup.cmd` on Windows after or independently of the full setup
 - Clip Studio records video only from a selected Minecraft window, up to 60 seconds, and exports WebM. No microphone capture or uploads.
 - See docs/cosmetic-service.md for the optional private service, which is not included in the public installer as a running server.
 All 0.6.0 native builds, recording, runtime downloads and service connections still need end-to-end testing.
+
+## Build Java selection
+All three Windows module build scripts automatically select and verify JDK 21, clear inherited JVM option variables only for the build process, and explicitly set Gradle's JVM directory. Java 25 may remain installed for other games. If detection fails, set `VEXO_JAVA_HOME` to your JDK 21 directory (not its bin folder), then rerun the build. No system-wide environment settings are changed.
