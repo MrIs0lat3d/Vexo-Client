@@ -45,3 +45,5 @@ The launcher and setup embed the Vexo icon. Native Fabric and Quilt setup use of
 
 ## Startup troubleshooting
 The native launcher writes startup phases and exceptions to `%LOCALAPPDATA%\Vexo Client\startup.log`. If the window fails to open, read the log rather than reinstalling Java or rebuilding Minecraft modules. Run `dotnet run --project launcher\Vexo.Client.csproj -- --safe-rendering` to test WPF software rendering if the normal launch fails. Optional icon and skin-preview failures do not block access to the other launcher pages. Do not share account files or tokens. Windows runtime validation is still required.
+
+An already authorized Microsoft application can be supplied for local builds with `set VEXO_MICROSOFT_CLIENT_ID=YOUR_AUTHORIZED_APPLICATION_ID`; Vexo will not silently impersonate a different launcher. No ID is present in config/project.json. Version browsing now accepts newer official stable releases; native module support remains exact-version only.

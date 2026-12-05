@@ -2,7 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 namespace Vexo;
-public record ContentItem(string Id,string Title,string Description,string? Icon);
+public record ContentItem(string Id,string Title,string Description,string? Icon,long Downloads);
 public static class Catalog
 {
     static readonly Dictionary<string,string> Folders=new(){{"mod","mods"},{"resourcepack","resourcepacks"},{"shader","shaderpacks"}};
@@ -13,7 +13,7 @@ public static class Catalog
         var facets=new JsonArray(new JsonArray("project_type:"+kind),new JsonArray("versions:"+i.Version));
         if(kind=="mod"){if(i.Loader=="vanilla")return new();facets.Add(new JsonArray("categories:"+i.Loader));}
         var j=await Game.Json(Api+"search?limit=30&query="+Uri.EscapeDataString(query)+"&facets="+Uri.EscapeDataString(facets.ToJsonString()),ct);
-        return j["hits"]!.AsArray().Select(v=>new ContentItem(v!["project_id"]!.ToString(),v["title"]!.ToString(),v["description"]?.ToString()??"",v["icon_url"]?.ToString())).ToList();
+        return j["hits"]!.AsArray().Select(v=>new ContentItem(v!["project_id"]!.ToString(),v["title"]!.ToString(),v["description"]?.ToString()??"",v["icon_url"]?.ToString(),v["downloads"]?.GetValue<long>()??0)).ToList();
     }
     public static Task Install(Instance i,string kind,string project,CancellationToken ct)=>InstallOne(i,kind,project,null,new HashSet<string>(),ct);
     static async Task InstallOne(Instance i,string kind,string project,string? version,HashSet<string> seen,CancellationToken ct){
