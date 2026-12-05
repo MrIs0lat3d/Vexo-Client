@@ -2,18 +2,16 @@ package dev.vexo;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
 import java.util.Locale;
 
 public final class VexoClient implements ClientModInitializer {
@@ -21,17 +19,15 @@ public final class VexoClient implements ClientModInitializer {
     private static long joined=0;
     @Override public void onInitializeClient(){
         config=VexoConfig.load();
-        KeyBinding menu=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.vexo.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_RIGHT_SHIFT,"category.vexo"));
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(c.world==null)joined=0;else if(joined==0)joined=System.currentTimeMillis();
-            while(menu.wasPressed())if(c.currentScreen==null)c.setScreen(new VexoScreen(null));
         });
         HudRenderCallback.EVENT.register((ctx,tick)->{
             MinecraftClient c=MinecraftClient.getInstance();
             if(c.player!=null&&!c.options.hudHidden&&!(c.currentScreen instanceof VexoScreen)&&!(c.currentScreen instanceof CapeBuilderScreen))drawHud(ctx,false);
         });
         ScreenEvents.AFTER_INIT.register((c,screen,w,h)->{
-            if(screen instanceof TitleScreen)Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Vexo Studio"),b->c.setScreen(new VexoScreen(screen))).dimensions(8,8,105,20).build());
+            if(screen instanceof TitleScreen || screen instanceof GameMenuScreen)Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Vexo Studio"),b->c.setScreen(new VexoScreen(screen))).dimensions(8,8,105,20).build());
         });
     }
     static String value(String id,boolean preview){

@@ -1,20 +1,21 @@
 {
   "name": "vexo-client",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Your Game. Evolved.",
   "author": "FluffySharky",
   "license": "SEE LICENSE IN LICENSE",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs",
+    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs && node --check src/skin.js && node --check src/updates.cjs",
     "test": "node --test",
-    "dist": "electron-builder --win nsis --publish never",
+    "dist": "electron-builder --win --publish never",
     "check:deps": "node scripts/check-deps.cjs"
   },
   "dependencies": {
     "@xmcl/core": "2.13.0",
-    "@xmcl/installer": "5.4.0"
+    "@xmcl/installer": "5.4.0",
+    "electron-updater": "^6.6.2"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -51,8 +52,17 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Vexo Client",
       "perMachine": false,
-      "deleteAppDataOnUninstall": false
-    }
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Vexo-Client-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MrIs0lat3d",
+        "repo": "Vexo-Client",
+        "releaseType": "release"
+      }
+    ]
   },
   "overrides": {
     "@xmcl/unzip": "2.1.2"

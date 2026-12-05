@@ -14,8 +14,8 @@ Lunar, LabyMod, Badlion and Feather each have their own approach. Vexo takes a d
 - Minecraft launch integration, server bookmarks, screenshots, settings and Windows installer pipeline.
 - Loader targets: Vanilla, Fabric, Forge, NeoForge and Quilt (integration tests pending).
 
-### Vexo Studio — 0.3.0
-Fabric 1.21.1 source module: Right Shift opens a custom HUD editor with six widgets, draggable positions, accent colors, compact mode, three local capes, a 64×32 cape editor with PNG import and a Vexo-branded title and splash screen. The Windows build bundles the module and installs Fabric API for compatible instances. Build verification pending. See [client/README.md](client/README.md).
+### Vexo Studio — 0.4.0
+Fabric 1.21.1 source module: Escape → Vexo Studio opens a custom HUD editor with six widgets, draggable positions, accent colors, compact mode, three local capes, a 64×32 cape editor with PNG import and a Vexo-branded title and splash screen. The Windows build bundles the module and installs Fabric API for compatible instances. Build verification pending. See [client/README.md](client/README.md).
 
 ### Planned
 Cross-version HUD support, multiplayer cosmetics/accessories/emotes/badges, minimap, fair-play PvP HUD, automatic Java runtime selection, tested Sodium presets and optional Vulkan alternatives, CurseForge, clip recording and editing, and authenticated cosmetic service. No performance claims until benchmarks exist.
@@ -30,3 +30,7 @@ Register a public Microsoft desktop application with personal account support an
 **FluffySharky — Project Owner.** Configure the verified Minecraft UUID in config/project.json to associate the owner badge with an authenticated account. A local badge is not a remote authorization mechanism. Future administrative permissions require a verified service.
 
 [Non-commercial source license](LICENSE): free use and modification with attribution; no commercial resale. Not OSI open source. Third-party licenses remain intact. Unofficial project, not affiliated with Mojang or the other clients. Minecraft is not distributed in this repository.
+
+
+## Vexo 0.4 — desktop redesign
+A compact launcher navigation rail, real skin texture preview with mouse rotation, native Windows titlebar controls, startup animation, and automatic GitHub Releases updates. Microsoft sign-in is mandatory for play. The public application identifier is developer configuration, not a player setting. Fabric and Forge remain launcher targets; custom Vexo in-game features currently target Fabric 1.21.1. No cheat features are included. Release update delivery and Windows UI still require end-to-end testing.

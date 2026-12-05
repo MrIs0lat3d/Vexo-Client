@@ -6,12 +6,16 @@ build-windows.cmd
 ```
 
 The script compiles the Fabric module, copies its remapped JAR into the launcher's assets, installs Node dependencies, runs syntax checks and unit tests, generates the installer icon and packages the unsigned NSIS setup. The first run downloads build dependencies; internet is required. No payment or cloud build is required. Expected outputs:
-- dist/Vexo-Client-Setup-0.3.0.exe
-- client/build/libs/vexo-ingame-0.3.0.jar
+- dist/Vexo-Client-Setup-0.4.0.exe
+- client/build/libs/vexo-ingame-0.4.0.jar
 
 If it fails, copy the first actual error from the terminal (do not share tokens or account data). Build is not verified until the script completes. For dev testing, run npm start after build, or run gradle -p client runClient to test the Fabric module in a development environment (not a substitute for an owned account on multiplayer). The launcher needs its own approved Microsoft public client ID for account sign-in. Java 21 is required for Minecraft 1.21.1. The installer is unsigned.
 
-Publish manually: on GitHub Releases select Draft a new release, create a v0.3.0 tag targeting the source commit, mark as prerelease until tested, attach the setup EXE and optionally the remapped JAR, and publish. Automatic cloud builds are now manual-only; leave them disabled if GitHub requires payment.
+Publish manually: on GitHub Releases select Draft a new release, create a v0.4.0 tag targeting the source commit, mark as prerelease until tested, attach the setup EXE and optionally the remapped JAR, and publish. Automatic cloud builds are now manual-only; leave them disabled if GitHub requires payment.
 
 ## Rebuild just the Windows installer
 If the Fabric JAR was already compiled and copied into assets/client, run `build-installer.cmd`. This skips Gradle. XMCL versions are pinned to avoid unresolved workspace dependencies. The installer uses NSIS, creates Start Menu and desktop shortcuts, and includes an uninstaller. User data is preserved on uninstall.
+
+
+## Publishing updates without GitHub Actions
+Build with `build-windows.cmd` (or `build-installer.cmd` when the current 0.4 JAR is bundled). On GitHub create a non-draft, non-prerelease tag matching package.json, e.g. v0.4.0. Upload `dist/Vexo-Client-Setup-0.4.0.exe`, `dist/Vexo-Client-Setup-0.4.0.exe.blockmap` (if generated) and `dist/latest.yml`. Do not rename the generated files or edit the manifest. Do not commit `dist/win-unpacked` to Git. The stable download URL is the GitHub latest release page; users install the current setup, and installed Vexo automatically checks and downloads future updates with a restart confirmation. Bump package.json version for each subsequent release. Sign installers before public production distribution; this development setup is unsigned. No automatic updates in npm start.

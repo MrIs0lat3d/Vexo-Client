@@ -24,7 +24,7 @@ public abstract class TitleMixin extends Screen {
         if(top+lh+22<height/4+48)c.drawCenteredTextWithShadow(textRenderer,"Your Game. Evolved.",width/2,top+lh+13,0xFFDDD2D8);
         // Keep the original initialized buttons, callbacks, accessibility and multiplayer restrictions.
         for(var button:Screens.getButtons(this))button.render(c,mx,my,delta);
-        c.drawTextWithShadow(textRenderer,"Vexo 0.3.0 | Minecraft 1.21.1",7,height-15,0xFFC4B5BF);
+        c.drawTextWithShadow(textRenderer,"Vexo 0.4.0 | Minecraft 1.21.1",7,height-15,0xFFC4B5BF);
         ci.cancel();
     }
 }

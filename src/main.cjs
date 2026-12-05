@@ -1,11 +1,12 @@
-const {app,BrowserWindow,ipcMain,dialog,shell}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
-let win,root,state,session=null,logging=false;const running=new Set();
+const {app,BrowserWindow,ipcMain,dialog,shell,Menu}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
+const updates=require('./updates.cjs');
+let win,root,state,session=null,logging=false,restoring=true;const running=new Set();
 const manifest='https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
-const defaults={instances:[],servers:[],accent:'#ff7c1d',java:'java',ram:4096,render:12,simulation:8,clientId:project.microsoftClientId};
+const defaults={instances:[],servers:[],accent:'#ff7c1d',java:'java',ram:4096,render:12,simulation:8,clientId:project.microsoftClientId,autoRotate:true};
 async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
-function snapshot(){const p=session?.profile;return {...state,memory:Math.floor(os.totalmem()/1048576),cpu:os.cpus()[0]?.model,profile:p?{...p,role:project.owner.uuid&&p.id.replace(/-/g,'')===project.owner.uuid.replace(/-/g,'')?project.owner.role:null}:null,owner:project.owner};}
+function snapshot(){const p=session?.profile;return {...state,restoring,version:app.getVersion(),update:updates.state(),authConfigured:!!state.clientId,memory:Math.floor(os.totalmem()/1048576),cpu:os.cpus()[0]?.model,profile:p?{...p,role:project.owner.uuid&&p.id.replace(/-/g,'')===project.owner.uuid.replace(/-/g,'')?project.owner.role:null}:null,owner:project.owner};}
 async function save(){const temp=path.join(root,crypto.randomUUID()+'.tmp');await fs.writeFile(temp,JSON.stringify(state,null,2));await fs.rename(temp,path.join(root,'state.json'));}
-const send=(event,value)=>win?.webContents.send(event,value);
+const send=(event,value)=>{if(win&&!win.isDestroyed())win.webContents.send(event,value);};
 const accountFile=()=>path.join(root,'account.enc');
 function get(id){const i=state.instances.find(x=>x.id===id);if(!i)throw Error('Select an instance');return i;}
 const dir=i=>path.join(root,'instances',i.id);
@@ -14,7 +15,7 @@ function writable(i){if(running.has(i.id))throw Error('Close Minecraft first');}
 async function files(i,t){if(!catalog.folders[t])throw Error('Invalid content type');const d=path.join(dir(i),catalog.folders[t]);await fs.mkdir(d,{recursive:true});return (await fs.readdir(d,{withFileTypes:true})).filter(x=>x.isFile()).map(x=>x.name);}
 async function launch(id){const i=get(id);writable(i);running.add(id);let started=false;try{
  if(!session||session.expires<Date.now()+60000)session=await auth.restore(accountFile(),state.clientId);
- if(!session)throw Error('Sign in with Microsoft first.');
+ if(!session)throw Error('Sign in with Microsoft first. Minecraft Java ownership is required.');
  const core=await import('@xmcl/core'),installer=await import('@xmcl/installer'),location=dir(i);
  const m=await json(manifest),v=m.versions.find(x=>x.id===i.version);if(!v)throw Error('Version missing from manifest');
  send('status','Installing Minecraft…');await installer.install(v,location);
@@ -32,13 +33,25 @@ async function launch(id){const i=get(id);writable(i);running.add(id);let starte
  send('status','Launching '+i.name+'…');const start=Date.now();const p=await core.launch({gamePath:location,resourcePath:location,javaPath:state.java,version,gameProfile:{id:session.profile.id,name:session.profile.name},accessToken:session.accessToken,maxMemory:state.ram,minMemory:512,launcherName:'Vexo Client'});started=true;p.stdout?.resume();p.stderr?.resume();p.once('error',()=>{running.delete(id);send('status','Minecraft failed to start.');});p.once('exit',async code=>{running.delete(id);i.seconds+=Math.round((Date.now()-start)/1000);await save().catch(()=>{});send('changed',snapshot());send('status','Minecraft exited ('+code+')');});return 'Minecraft process started';
  }finally{if(!started)running.delete(id);}
 }
-app.whenReady().then(async()=>{
- root=path.join(app.getPath('userData'),'vexo-data');await fs.mkdir(root,{recursive:true});try{state={...defaults,...JSON.parse(await fs.readFile(path.join(root,'state.json'),'utf8'))};}catch(e){if(e.code!=='ENOENT')throw e;state=structuredClone(defaults);}
- win=new BrowserWindow({width:1320,height:820,minWidth:930,minHeight:620,backgroundColor:'#171318',title:'Vexo Client',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+const locked=app.requestSingleInstanceLock();
+if(!locked)app.quit();
+app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus();}});
+async function boot(){
+ Menu.setApplicationMenu(null);
+ root=path.join(app.getPath('userData'),'vexo-data');await fs.mkdir(root,{recursive:true});try{state={...defaults,...JSON.parse(await fs.readFile(path.join(root,'state.json'),'utf8'))};}catch(e){if(e.code!=='ENOENT'){await fs.copyFile(path.join(root,'state.json'),path.join(root,'state-recovery-'+Date.now()+'.json')).catch(()=>{});}state=structuredClone(defaults);}
+ win=new BrowserWindow({width:1330,height:820,minWidth:960,minHeight:650,show:false,backgroundColor:'#111319',title:'Vexo Client',titleBarStyle:'hidden',titleBarOverlay:{color:'#16191f',symbolColor:'#c9cbd2',height:37},webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ win.once('ready-to-show',()=>win.show());
+ win.webContents.on('did-fail-load',(_e,code,description)=>{if(code!==-3){win.show();dialog.showErrorBox('Vexo Client startup','Launcher UI could not load: '+description);}});
+ win.webContents.on('render-process-gone',(_e,details)=>{dialog.showErrorBox('Vexo Client','Renderer stopped: '+details.reason);});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
- handle('state',snapshot);handle('versions',async()=> (await json(manifest)).versions.filter(x=>x.type==='release').map(x=>x.id));
+ handle('state',snapshot);
+ handle('update-check',updates.check);
+ handle('update-install',()=>updates.install(!running.size&&!logging));
+ handle('open-releases',()=>shell.openExternal('https://github.com/MrIs0lat3d/Vexo-Client/releases/latest'));
+ handle('news',async()=>{const data=await json('https://launchercontent.mojang.com/v2/javaPatchNotes.json');return (data.entries||[]).slice(0,12).map(e=>({title:String(e.title||e.version||'Minecraft update').slice(0,120),version:String(e.version||''),image:typeof e.image?.url==='string'?new URL(e.image.url,'https://launchercontent.mojang.com').href:''}));});
+ handle('open-news',()=>shell.openExternal('https://www.minecraft.net/en-us/articles'));handle('versions',async()=> (await json(manifest)).versions.filter(x=>x.type==='release').map(x=>x.id));
  handle('create',async v=>{if(typeof v.name!=='string'||!v.name.trim()||v.name.length>60||!['vanilla','fabric','forge','neoforge','quilt'].includes(v.loader))throw Error('Invalid instance');const m=await json(manifest);if(!m.versions.some(x=>x.id===v.version))throw Error('Unknown Minecraft version');const i={id:crypto.randomUUID(),name:v.name.trim(),version:v.version,loader:v.loader,loaderVersion:String(v.loaderVersion||'').slice(0,80),seconds:0};await fs.mkdir(dir(i),{recursive:true});state.instances.push(i);await save();return snapshot();});
- handle('settings',async v=>{if(typeof v.java==='string')state.java=v.java.slice(0,1000);if(typeof v.clientId==='string'&&v.clientId!==state.clientId){if(logging||running.size)throw Error('Sign-in or game in progress');session=null;await fs.rm(accountFile(),{force:true});state.clientId=v.clientId.slice(0,64);}if(/^#[0-9a-f]{6}$/i.test(v.accent||''))state.accent=v.accent;for(const [k,min,max] of [['ram',1024,Math.max(1024,Math.floor(os.totalmem()/1048576*.75))],['render',2,32],['simulation',2,16]])if(Number.isFinite(v[k]))state[k]=Math.max(min,Math.min(max,Math.round(v[k])));await save();return snapshot();});
+ handle('settings',async v=>{if(typeof v.java==='string')state.java=v.java.slice(0,1000);if(typeof v.clientId==='string'&&v.clientId!==state.clientId){if(logging||running.size)throw Error('Sign-in or game in progress');session=null;await fs.rm(accountFile(),{force:true});state.clientId=v.clientId.slice(0,64);}if(typeof v.autoRotate==='boolean')state.autoRotate=v.autoRotate;if(/^#[0-9a-f]{6}$/i.test(v.accent||''))state.accent=v.accent;for(const [k,min,max] of [['ram',1024,Math.max(1024,Math.floor(os.totalmem()/1048576*.75))],['render',2,32],['simulation',2,16]])if(Number.isFinite(v[k]))state[k]=Math.max(min,Math.min(max,Math.round(v[k])));await save();return snapshot();});
  handle('login',async()=>{if(logging)throw Error('Sign-in already running');logging=true;try{session=await auth.signIn(state.clientId);await auth.persist(accountFile(),session);return snapshot();}finally{logging=false;}});
  handle('logout',async()=>{if(logging||running.size)throw Error('Sign-in in progress');session=null;await fs.rm(accountFile(),{force:true});return snapshot();});
  handle('play',launch);handle('catalog',(id,t,q)=>catalog.search(get(id),t,q));handle('install',(id,t,p)=>{const i=get(id);writable(i);return catalog.install(i,t,p,dir(i));});
@@ -47,5 +60,11 @@ app.whenReady().then(async()=>{
  handle('folder',async(id,t)=>{const i=get(id);if(t&&!catalog.folders[t]&&t!=='screenshots')throw Error('Invalid folder');const d=path.join(dir(i),catalog.folders[t]||t||'');await fs.mkdir(d,{recursive:true});return shell.openPath(d);});
  handle('server',async host=>{host=String(host).trim();if(!/^[a-z0-9.-]+(:[0-9]{1,5})?$/i.test(host))throw Error('Invalid server address');if(!state.servers.includes(host))state.servers.push(host);await save();return snapshot();});
  handle('media',async id=>{const d=path.join(dir(get(id)),'screenshots');await fs.mkdir(d,{recursive:true});return (await fs.readdir(d,{withFileTypes:true})).filter(x=>x.isFile()&&/\.png$/i.test(x.name)).map(x=>x.name);});
- await win.loadFile(path.join(__dirname,'index.html'));logging=true;try{session=await auth.restore(accountFile(),state.clientId);if(session)send('changed',snapshot());}finally{logging=false;}
-});app.on('window-all-closed',()=>app.quit());
+ logging=true;
+ await win.loadFile(path.join(__dirname,'index.html'));
+ if(!win.isVisible())win.show();
+ updates.init(v=>send('update',v));
+ try{if(state.clientId)session=await auth.restore(accountFile(),state.clientId);}finally{logging=false;restoring=false;send('changed',snapshot());}
+}
+if(locked)app.whenReady().then(boot).catch(async e=>{try{await fs.appendFile(path.join(app.getPath('userData'),'startup-error.log'),new Date().toISOString()+' '+String(e.stack||e)+'\n');}catch{}dialog.showErrorBox('Vexo Client startup',String(e.message||e));app.quit();});
+app.on('window-all-closed',()=>app.quit());
