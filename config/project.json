@@ -1,1 +1,10 @@
-{"owner":{"minecraftName":"FluffySharky","uuid":null,"role":"Project Owner"},"microsoftClientId":"","slogan":"Your Game. Evolved."}
+{
+  "owner": {
+    "minecraftName": "FluffySharky",
+    "uuid": null,
+    "role": "Project Owner"
+  },
+  "microsoftClientId": "",
+  "slogan": "Your Game. Evolved.",
+  "cosmeticServiceUrl": ""
+}
