@@ -1,5 +1,5 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,Menu,desktopCapturer}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),catalog=require('./catalog.cjs'),auth=require('./auth.cjs'),project=require('../config/project.json');
-const updates=require('./updates.cjs'),compat=require('./compat.cjs'),cosmetics=require('./cosmetics.cjs'),runtime=require('./runtime.cjs'),performance=require('./performance.cjs'),curseforge=require('./curseforge.cjs'),social=require('./social.cjs');
+const updates=require('./updates.cjs'),compat=require('./compat.cjs'),cosmetics=require('./cosmetics.cjs'),runtime=require('./runtime.cjs'),performance=require('./performance.cjs'),social=require('./social.cjs');
 let win,root,state,session=null,logging=false,restoring=true;const running=new Set();
 const manifest='https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const defaults={instances:[],servers:[],accent:'#ff7c1d',java:'auto',ram:4096,render:12,simulation:8,clientId:project.microsoftClientId,autoRotate:true,multiplayerCosmetics:false};
@@ -60,9 +60,6 @@ async function boot(){
  handle('clip-save',async bytes=>{if(!(bytes instanceof Uint8Array)||bytes.byteLength<4||bytes.byteLength>150000000||Buffer.from(bytes.subarray(0,4)).toString('hex')!=='1a45dfa3')throw Error('Expected a WebM clip under 150 MB.');const result=await dialog.showSaveDialog(win,{defaultPath:'Vexo-clip-'+Date.now()+'.webm',filters:[{name:'WebM video',extensions:['webm']}]});if(result.canceled)return 'Save cancelled';await fs.writeFile(result.filePath,Buffer.from(bytes));return 'Clip saved';});
  handle('preset-plan',(id,p)=>performance.plan(get(id),p));
  handle('preset-install',async(id,p)=>{const i=get(id);writable(i);return performance.install(i,p,dir(i));});
- handle('curseforge-search',(id,t,q)=>curseforge.search(get(id),t,q));
- handle('curseforge-install',(id,t,p)=>{const i=get(id);writable(i);return curseforge.install(i,t,p,dir(i));});
- handle('open-curseforge',()=>shell.openExternal('https://www.curseforge.com/minecraft'));
  handle('compatibility',async id=>{const i=get(id),module=compat.moduleFile(i.version,i.loader);let bundled=false;if(module)try{await fs.access(path.join(__dirname,'../assets/client',module));bundled=true;}catch{}return {module,bundled,allowed:compat.loaderAllowed(i.version,i.loader)};});
  handle('cosmetics-read',async id=>cosmetics.read(path.join(dir(get(id)),'config')));
  handle('cosmetics-save',async(id,v,png)=>{const i=get(id);writable(i);return cosmetics.equip(path.join(dir(i),'config'),v,png);});

@@ -20,7 +20,6 @@ Fabric 1.21.1 source module: Escape → Vexo Studio opens a custom HUD editor wi
 ### 0.6.0 feature status
 - Managed Java detection and checksum-verified runtime downloads for Windows x64.
 - Version-matched Modrinth performance, HUD and minimap presets, including an optional VulkanMod preset. Third-party mods retain their own licenses; no measured FPS improvements are claimed.
-- CurseForge search and downloads through an authorized developer API key, honoring author distribution restrictions.
 - Clip Studio: explicitly selected Minecraft window capture, video-only recording, local import, preview, trimming and WebM export.
 - Fabric 1.21.1: ten configurable HUD modules, equipment durability, attack cooldown, session trail map, cape/crown/emote rendering and optional private cosmetic synchronization.
 - Fabric 1.20.1: separate eight-module HUD/layout adapter. Forge 1.21.1: initial HUD adapter.

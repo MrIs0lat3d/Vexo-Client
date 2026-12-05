@@ -32,7 +32,6 @@ Run `build-online-setup.cmd` on Windows after or independently of the full setup
 - `build-windows.cmd --forge`: include the separate Forge preview.
 - Runtime selection defaults to auto. Required Java major is read from the selected official version metadata, and the launcher checks installed executables before downloading a verified Temurin archive for Windows x64.
 - Performance/HUD/map presets only install matching release files; upstream mod availability and server rules vary.
-- CurseForge integration is developer-only until an approved API key or proper backend is configured. Set VEXO_CURSEFORGE_API_KEY in the developer process environment; do not commit or distribute the key.
 - Clip Studio records video only from a selected Minecraft window, up to 60 seconds, and exports WebM. No microphone capture or uploads.
 - See docs/cosmetic-service.md for the optional private service, which is not included in the public installer as a running server.
 All 0.6.0 native builds, recording, runtime downloads and service connections still need end-to-end testing.

@@ -7,7 +7,7 @@
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs && node --check src/skin.js && node --check src/updates.cjs && node --check src/compat.cjs && node --check src/cosmetics.cjs && node --check src/wardrobe.js && node --check src/runtime.cjs && node --check src/performance.cjs && node --check src/curseforge.cjs && node --check src/media.js && node --check src/social.cjs && node --check service/server.cjs",
+    "check": "node --check src/main.cjs && node --check src/auth.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/catalog.cjs && node --check scripts/icon.cjs && node --check src/skin.js && node --check src/updates.cjs && node --check src/compat.cjs && node --check src/cosmetics.cjs && node --check src/wardrobe.js && node --check src/runtime.cjs && node --check src/performance.cjs && node --check src/media.js && node --check src/social.cjs && node --check service/server.cjs",
     "test": "node --test",
     "dist": "electron-builder --win --publish never",
     "check:deps": "node scripts/check-deps.cjs",
