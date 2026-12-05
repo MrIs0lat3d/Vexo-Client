@@ -3,7 +3,7 @@ loaderVersion="[52,)"
 license="Vexo non-commercial source license"
 [[mods]]
 modId="vexo"
-version="0.5.0"
+version="0.6.0"
 displayName="Vexo Client"
 authors="FluffySharky"
 displayTest="IGNORE_ALL_VERSION"
